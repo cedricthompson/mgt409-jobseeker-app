@@ -12,7 +12,7 @@ import { matchJobs } from "./agents/matcher.js";
 import { scorecard } from "./agents/scorecard.js";
 import { coach } from "./agents/coach.js";
 import { interview } from "./agents/interview.js";
-import { speak, voiceEnabled } from "./voice.js";
+import { speak, voiceEnabled, voiceStatus } from "./voice.js";
 import { checkJob } from "./agents/jobreader.js";
 import { accountsEnabled, deleteMine, getMine, saveMine, signIn, signOut, signUp } from "./accounts.js";
 import { jsearchQuota, prefetchJobs, sourceStatus, sourcesConfigured } from "./sources.js";
@@ -77,7 +77,7 @@ async function readBody(req) {
 
 const routes = {
   "GET /api/health": async () => ({ ok: true, started: STARTED, version: (process.env.RENDER_GIT_COMMIT || "local").slice(0, 7),
-    database: process.env.DATABASE_URL ? "set" : "missing", accounts: accountsEnabled(), sources: sourcesConfigured(), jsearch_quota: jsearchQuota, voice: voiceEnabled() ? "elevenlabs" : "device", ...modelStatus(), last: sourceStatus }),
+    database: process.env.DATABASE_URL ? "set" : "missing", accounts: accountsEnabled(), sources: sourcesConfigured(), jsearch_quota: jsearchQuota, voice: voiceEnabled() ? "elevenlabs" : "device", voice_status: voiceStatus, ...modelStatus(), last: sourceStatus }),
   // Totals only. Per-session numbers used to be public here, which showed anyone who else was using the app (red-team P1).
   "GET /api/usage": async () => ({ total: usage.total, byAgent: usage.byAgent }),
   "POST /api/intake": async (req) => intake(await readJson(req)),

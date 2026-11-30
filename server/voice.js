@@ -7,6 +7,9 @@ import { createHash } from "node:crypto";
 const API = "https://api.elevenlabs.io/v1";
 const MODEL = () => process.env.ELEVENLABS_MODEL || "eleven_multilingual_v2";
 export const voiceEnabled = () => !!process.env.ELEVENLABS_API_KEY;
+// Shown on /api/health so a setup problem (wrong key permissions, plan limits) can be seen without the host's logs.
+// ElevenLabs error messages never contain the key.
+export const voiceStatus = { voice: null, last_ok: null, last_error: null };
 const headers = () => ({ "xi-api-key": process.env.ELEVENLABS_API_KEY, "Content-Type": "application/json" });
 
 // Without ELEVENLABS_VOICE_ID, pick a warm male voice from the account's voice list (Marcus is drawn as a man),
@@ -23,8 +26,13 @@ async function voiceId() {
     const pick = PREFERRED.map(named).find(Boolean) || voices[0];
     if (!pick) throw new Error("ElevenLabs returned no voices");
     console.log(`Marcus's voice: ${pick.name} (${pick.voice_id})`);
+    voiceStatus.voice = pick.name;
     return pick.voice_id;
-  })().catch((err) => { voicePick = null; throw err; });
+  })().catch((err) => {
+    voicePick = null;
+    voiceStatus.last_error = { at: new Date().toISOString(), message: String(err.message).slice(0, 300) };
+    throw err;
+  });
   return voicePick;
 }
 
@@ -51,7 +59,8 @@ export async function speak(text) {
     return Buffer.from(await res.arrayBuffer());
   })();
   cache.set(key, job);
-  job.catch(() => cache.delete(key)); // don't keep failures
+  job.then(() => { voiceStatus.last_ok = new Date().toISOString(); },
+    (err) => { cache.delete(key); voiceStatus.last_error = { at: new Date().toISOString(), message: String(err.message).slice(0, 300) }; });
   while (cache.size > MAX_CACHED) cache.delete(cache.keys().next().value);
   return job;
 }
