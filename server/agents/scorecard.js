@@ -85,7 +85,8 @@ export const FAMILIES = {
   healthcare_professional: { label: "healthcare professional",      interview: 35, hire: 0.45, promo: 10, r12: 80, r18: 73, r24: 67 },
   skilled_trades:          { label: "skilled trades",               interview: 30, hire: 0.45, promo: 12, r12: 72, r18: 64, r24: 57 },
   office_admin:            { label: "office and administrative",    interview: 18, hire: 0.35, promo: 10, r12: 72, r18: 64, r24: 57 },
-  community_social_services:{ label: "community and social services", interview: 25, hire: 0.40, promo: 8, r12: 70, r18: 62, r24: 55 },
+  // Community and social service work is in the same JOLTS sector as healthcare support (health care and social assistance).
+  community_social_services:{ label: "community and social services", interview: 30, hire: 0.45, promo: 10, r12: 68, r18: 60, r24: 53 },
   education:               { label: "education",                   interview: 20, hire: 0.40, promo: 6,  r12: 82, r18: 75, r24: 70 },
   it_tech:                 { label: "IT and technology",            interview: 15, hire: 0.30, promo: 12, r12: 78, r18: 70, r24: 63 },
   management_professional: { label: "management and professional",  interview: 12, hire: 0.30, promo: 10, r12: 80, r18: 72, r24: 65 },

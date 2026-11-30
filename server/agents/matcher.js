@@ -76,7 +76,13 @@ real chance of BOTH getting an interview and getting the offer. Only jobs where 
   licenses, and clearance. Skip jobs that need experience, licenses, or degrees they don't have; those rarely lead to an offer.
 - Consider transferable experience (e.g. shift lead -> supervisor roles), pay target, and work mode. Never use protected traits.
 - If the applicant is starting out (little or no work history), favor entry-level jobs that need no experience
-  (fast food, retail, customer service, warehouse, and similar), especially ones marked hiring_now.
+  (fast food, retail, customer service, warehouse, and similar), especially ones marked hiring_now, but only after the jobs
+  that match their own job_interests titles.
+- Lived experience and community credentials (for example Certified Community Practitioner, Certified Women's Healing
+  Facilitator, peer recovery certification) qualify the applicant for community roles: peer support, outreach, credible
+  messenger, violence intervention, reentry, navigation, advocacy, youth mentoring and group facilitation. When the profile has
+  lived_experience or such a credential, rank those roles first, and include them even when the applicant has little paid work
+  history. Leave out only those that require a license or state certification the applicant doesn't hold, or a degree they lack.
 ${rulesFor("jordan")}
 Reply ONLY with JSON: {"ids": [string]}, the job ids, best chance first. Nothing else: the Scorecard explains each job.
 Return up to ${SHORTLIST} jobs. The Scorecard checks each job's odds next, so include every job the
