@@ -27,6 +27,14 @@ Web, iOS, and Android from one codebase (React Native + Expo). The web app is wh
    scorecard for that exact job.
 7. **Track applications** (Saved → Applied → Screening → Interviewing → Offer), with tailored resumes, cover letters,
    interview prep, and follow-ups from the Application Coach.
+8. **Practice the interview** for any saved job: Marcus reads 5 questions aloud, the job seeker answers out loud or by typing, and gets
+   STAR feedback (situation, task, action, result), a score out of 5, and a stronger sample answer built from their own background
+   ([`interview.js`](server/agents/interview.js)).
+
+**Lived experience counts.** For the D.C. Lived Experience Workforce Pilot, the coaches record how a job seeker's own life prepares them
+for community work (peer support, outreach, credible messenger, violence interruption, reentry, survivor-centered facilitation), only as
+much as they choose to share; the scorer counts it toward "lived experience" requirements; and D.C. community employers and these job
+titles are part of the search.
 
 ## The five coaches (agents)
 
@@ -66,7 +74,7 @@ Resume / LinkedIn PDF / photo / speech
                         Tracker ── Marcus (resume, cover letter, interview prep, follow-ups)
 ```
 
-**Model:** the course model, `gpt-6-luna`, through Portkey on the course key (`PORTKEY_API_KEY`). No other models are used.
+**Model:** since December 2026, Claude (`claude-opus-5-5`) with a Claude key (`ANTHROPIC_API_KEY`), after the MGT 409 course key ended. Without a Claude key the app falls back to the course model, `gpt-6-luna` (`PORTKEY_API_KEY` or `OPENAI_API_KEY`).
 The key stays on the server and never reaches the browser.
 
 ## The Predictability Scorecard

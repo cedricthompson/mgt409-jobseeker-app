@@ -5,6 +5,23 @@
 import { readFileSync } from "node:fs";
 
 const ONET = JSON.parse(readFileSync(new URL("./data/onet.json", import.meta.url)));
+// Lived-experience roles that O*NET's title list doesn't name yet (added for the D.C. Lived Experience Workforce Pilot),
+// mapped to the closest occupation so skills checks and related-title searches work for them.
+const LIVED_EXPERIENCE_TITLES = {
+  "credible messenger": "21-1093.00", "credible messenger mentor": "21-1093.00", "violence interrupter": "21-1094.00",
+  "violence intervention specialist": "21-1094.00", "community violence intervention specialist": "21-1094.00",
+  "hospital based violence intervention specialist": "21-1094.00", "violence prevention specialist": "21-1094.00",
+  "outreach worker": "21-1094.00", "community outreach worker": "21-1094.00", "street outreach worker": "21-1094.00",
+  "community outreach specialist": "21-1094.00", "peer recovery specialist": "21-1093.00", "certified peer recovery specialist": "21-1093.00",
+  "peer recovery coach": "21-1093.00", "recovery coach": "21-1093.00", "peer navigator": "21-1094.00", "peer specialist": "21-1093.00",
+  "peer support worker": "21-1093.00", "reentry specialist": "21-1093.00", "reentry navigator": "21-1093.00", "reentry coordinator": "21-1093.00",
+  "reentry case manager": "21-1093.00", "returning citizens specialist": "21-1093.00", "group facilitator": "21-1093.00",
+  "healing circle facilitator": "21-1093.00", "community facilitator": "21-1093.00", "survivor advocate": "21-1093.00",
+  "victim advocate": "21-1093.00", "family advocate": "21-1093.00", "youth mentor": "21-1093.00", "youth advocate": "21-1093.00",
+  "youth program coordinator": "11-9151.00", "community program coordinator": "11-9151.00", "community engagement specialist": "21-1094.00",
+  "resource navigator": "21-1094.00", "housing navigator": "21-1093.00", "community resource specialist": "21-1093.00",
+};
+for (const [title, code] of Object.entries(LIVED_EXPERIENCE_TITLES)) if (ONET.occupations[code]) ONET.titles[title] ??= code;
 export const ONET_SOURCE = ONET.source;
 
 const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();

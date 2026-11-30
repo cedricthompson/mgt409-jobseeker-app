@@ -11,6 +11,7 @@ import { profileChat } from "./agents/orchestrator.js";
 import { matchJobs } from "./agents/matcher.js";
 import { scorecard } from "./agents/scorecard.js";
 import { coach } from "./agents/coach.js";
+import { interview } from "./agents/interview.js";
 import { checkJob } from "./agents/jobreader.js";
 import { accountsEnabled, deleteMine, getMine, saveMine, signIn, signOut, signUp } from "./accounts.js";
 import { jsearchQuota, prefetchJobs, sourceStatus, sourcesConfigured } from "./sources.js";
@@ -78,6 +79,7 @@ const routes = {
   "POST /api/match": async (req) => matchJobs(await readJson(req)),
   "POST /api/scorecard": async (req) => scorecard(await readJson(req)),
   "POST /api/coach": async (req) => coach(await readJson(req)),
+  "POST /api/interview": async (req) => interview(await readJson(req)),
   "POST /api/check-job": async (req) => checkJob(await readJson(req)),
   // Accounts (optional): saved profile, settings, and tracker on any device.
   "POST /api/signup": async (req) => signUp(await readJson(req)),
@@ -170,11 +172,11 @@ function accountAllowed(id, path) {
 // The text a person typed or uploaded in a request, for the attack-phrase scan (not images, not whole job lists).
 function typedText(b = {}) {
   return [...(Array.isArray(b.messages) ? b.messages.filter((m) => m?.role === "user").map((m) => m.content) : []),
-    b.context, b.tracked?.notes, b.text, b.url, b.kind === "text" ? b.data : "", ...(b.profile?.target_roles || [])]
+    b.context, b.tracked?.notes, b.text, b.url, b.answer, b.kind === "text" ? b.data : "", ...(b.profile?.target_roles || [])]
     .filter((x) => typeof x === "string").join("\n").slice(0, 20000);
 }
 // Replies from these coaches are checked for contact details the request didn't contain (see security.js).
-const REDACT = new Set(["/api/profile-chat", "/api/intake", "/api/gap", "/api/coach"]);
+const REDACT = new Set(["/api/profile-chat", "/api/intake", "/api/gap", "/api/coach", "/api/interview"]);
 
 const server = createServer(async (req, res) => {
   if (req.method === "OPTIONS") return send(res, 204, {});

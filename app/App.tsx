@@ -10,6 +10,7 @@ import ChatScreen from './screens/ChatScreen';
 import MatchesScreen, { MATCHES_KEY, OLD_MATCHES_KEY } from './screens/MatchesScreen';
 import TrackerScreen from './screens/TrackerScreen';
 import CoachScreen, { CoachTask } from './screens/CoachScreen';
+import InterviewScreen from './screens/InterviewScreen';
 import { TrackedJob } from './tracker';
 import SettingsScreen from './screens/SettingsScreen';
 import CheckJobScreen from './screens/CheckJobScreen';
@@ -141,7 +142,10 @@ export default function App() {
           onCoach={(item, task) => { setCoachFor({ item, task }); setScreen('coach'); }}
         />
       )}
-      {screen === 'coach' && coachFor && (
+      {screen === 'coach' && coachFor && coachFor.task === 'interview_practice' && (
+        <InterviewScreen item={coachFor.item} profile={profile} prefs={prefs} onBack={() => setScreenState('tracker')} />
+      )}
+      {screen === 'coach' && coachFor && coachFor.task !== 'interview_practice' && (
         <CoachScreen task={coachFor.task} item={coachFor.item} profile={profile} prefs={prefs} onBack={() => setScreenState('tracker')} />
       )}
       <StatusBar style={isDark() ? 'light' : 'dark'} />

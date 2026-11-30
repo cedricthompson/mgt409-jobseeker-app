@@ -6,12 +6,13 @@ import { TrackedJob } from '../tracker';
 import { colors, radius, space, type, themed } from '../theme';
 import Brand from '../components/Brand';
 
-export type CoachTask = 'resume' | 'cover_letter' | 'follow_up' | 'interview_prep';
+export type CoachTask = 'resume' | 'cover_letter' | 'follow_up' | 'interview_prep' | 'interview_practice';
 export const COACH_TASKS: { task: CoachTask; label: string }[] = [
   { task: 'resume', label: 'Tailored resume' },
   { task: 'cover_letter', label: 'Cover letter' },
   { task: 'follow_up', label: 'Follow-up email' },
   { task: 'interview_prep', label: 'Interview prep' },
+  { task: 'interview_practice', label: 'Practice interview' },
 ];
 
 type Result = { title: string; content: string; tips: string[] };

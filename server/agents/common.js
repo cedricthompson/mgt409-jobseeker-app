@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { HONEY } from "../security.js";
 // Shared pieces for every agent: profile shape, safety rules, accessibility.
 
-export const PROFILE_SHAPE = `{city, commute_minutes, commute_mode: "drive" | "transit" | "bike" | "walk" | null, work_mode, education, experience: [{title, employer, years: number of years in the role (e.g. 2.5; use the dates to work it out), dates: "Mar 2014 – Jul 2015" or null, duties}], certifications: [string], clearance: {level, active}, skills: [string], target_roles: [string], target_pay}`;
+export const PROFILE_SHAPE = `{city, commute_minutes, commute_mode: "drive" | "transit" | "bike" | "walk" | null, work_mode, education, experience: [{title, employer, years: number of years in the role (e.g. 2.5; use the dates to work it out), dates: "Mar 2014 – Jul 2015" or null, duties}], certifications: [string], clearance: {level, active}, skills: [string], target_roles: [string], target_pay, lived_experience: [string: how the applicant's own life experience prepares them for the work, in their words, without he or she, only what they chose to share (e.g. "own recovery journey: walks alongside people in early recovery")]}`;
 
 // Safety rules come from prompts/prompt.md (the single source of truth; rules are only ever added there).
 // Every coach gets the Shared rules plus its own section. {{CANARY}} becomes a secret code (booby trap B3, security.js).
@@ -26,7 +26,7 @@ export function dataBlock(tag, value) {
 // Design: a coach can only change known profile fields. Anything else it returns (for example "role": "admin" planted by
 // an attacker) is dropped, so model output can never create a field the app might later trust.
 const PROFILE_FIELDS = new Set(["name", "email", "phone", "city", "commute_minutes", "commute_mode", "work_mode", "relocate", "education",
-  "experience", "certifications", "clearance", "skills", "target_roles", "target_pay", "job_interests", "languages", "summary"]);
+  "experience", "certifications", "clearance", "skills", "target_roles", "target_pay", "job_interests", "languages", "summary", "lived_experience"]);
 export function keepKnown(next, prev = {}) {
   if (!next || typeof next !== "object" || Array.isArray(next)) return prev || {};
   return Object.fromEntries(Object.entries(next).filter(([k]) => PROFILE_FIELDS.has(k) || Object.hasOwn(prev || {}, k)));

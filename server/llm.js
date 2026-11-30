@@ -4,6 +4,7 @@ import { mkdirSync, appendFileSync, existsSync, readFileSync, writeFileSync } fr
 import { resolve } from "node:path";
 import { repoRoot } from "./env.js";
 import { HONEY } from "./security.js";
+import Anthropic from "@anthropic-ai/sdk";
 
 const BASE_URL = process.env.PORTKEY_BASE_URL || "https://api.portkey.ai/v1";
 const MODEL = process.env.MODEL || "gpt-6-luna";
@@ -12,20 +13,92 @@ const OPENAI_URL = process.env.OPENAI_BASE_URL || "https://api.openai.com/v1";
 // Two ways to reach the model, both allowed by the course: the course key through Portkey (PORTKEY_API_KEY), or an
 // OpenAI key (OPENAI_API_KEY) straight to OpenAI. Portkey is tried first; if it rejects its key (for example, an
 // expired course key) or there is none, the OpenAI key is used, and the one that worked is remembered.
+// Since December 2026 ForeSIGHT runs on Claude when ANTHROPIC_API_KEY is set (the course key ended); that route is tried first.
 const ROUTES = {
+  anthropic: () => process.env.ANTHROPIC_API_KEY && { claude: true },
   portkey: () => process.env.PORTKEY_API_KEY && { url: `${BASE_URL}/chat/completions`, headers: { "x-portkey-api-key": process.env.PORTKEY_API_KEY } },
   openai: () => process.env.OPENAI_API_KEY && { url: `${OPENAI_URL}/chat/completions`, headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` } },
 };
-let preferred = "portkey";
+let preferred = "anthropic";
 const routeOrder = () => [preferred, ...Object.keys(ROUTES).filter((r) => r !== preferred)].filter((r) => ROUTES[r]());
 export const modelRoute = () => routeOrder()[0] || "none";
+const CLAUDE_MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
+const activeModel = () => (modelRoute() === "anthropic" ? CLAUDE_MODEL : MODEL);
+
+// ---- Claude route ----
+// The coaches build OpenAI-style requests (system messages, image_url and file parts, a JSON mode, reasoning_effort).
+// This turns one into a Claude Messages request and the reply back into the OpenAI shape, so no coach has to change.
+let claudeClient;
+const claude = () => (claudeClient ??= new Anthropic({ maxRetries: 2, timeout: 120e3 }));
+function dataUrl(url) {
+  const m = /^data:([^;,]+);base64,(.*)$/s.exec(String(url));
+  return m ? { media_type: m[1], data: m[2] } : null;
+}
+function toClaudePart(p) {
+  if (typeof p === "string") return { type: "text", text: p };
+  if (p.type === "text") return { type: "text", text: p.text };
+  if (p.type === "image_url") {
+    const d = dataUrl(p.image_url?.url);
+    return d ? { type: "image", source: { type: "base64", ...d } } : { type: "image", source: { type: "url", url: p.image_url.url } };
+  }
+  if (p.type === "file") {
+    const d = dataUrl(p.file?.file_data);
+    return { type: "document", source: { type: "base64", media_type: "application/pdf", data: d ? d.data : p.file.file_data } };
+  }
+  return { type: "text", text: JSON.stringify(p) };
+}
+// "none" (the matcher's quick pick) and "low" both map to Claude's lowest effort; Opus 5.5 always thinks a little.
+const CLAUDE_EFFORT = { none: "low", minimal: "low", low: "low", medium: "medium", high: "high" };
+async function callClaude(body) {
+  const system = [];
+  const messages = [];
+  for (const m of body.messages) {
+    if (m.role === "system") { system.push(typeof m.content === "string" ? m.content : m.content.map((p) => p.text || "").join("\n")); continue; }
+    const content = typeof m.content === "string" ? m.content : m.content.map(toClaudePart);
+    messages.push({ role: m.role === "assistant" ? "assistant" : "user", content });
+  }
+  if (!messages.length || messages[0].role !== "user") messages.unshift({ role: "user", content: "(The conversation starts here.)" });
+  // Claude has no JSON switch, so the instruction says it; the reply is trimmed to the JSON object below.
+  if (body.response_format?.type === "json_object") system.push("Reply with one valid JSON object only: no code fences, no text before or after it.");
+  let msg;
+  try {
+    msg = await claude().beta.messages.create({
+      model: CLAUDE_MODEL,
+      max_tokens: 16000,
+      system: system.join("\n\n"),
+      messages,
+      output_config: { effort: CLAUDE_EFFORT[body.reasoning_effort] || process.env.CLAUDE_EFFORT || "low" },
+      // If Claude's safety check declines a request, the API retries it on a fallback model in the same call.
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+    });
+  } catch (err) {
+    if (err instanceof Anthropic.APIError) return { ok: false, status: err.status ?? 500, text: async () => err.message };
+    throw err;
+  }
+  if (msg.stop_reason === "refusal") return { ok: false, status: 400, text: async () => "content_filter: the request was declined" };
+  let text = msg.content.filter((b) => b.type === "text").map((b) => b.text).join("").trim();
+  if (body.response_format?.type === "json_object") {
+    const a = text.indexOf("{"), b = text.lastIndexOf("}");
+    if (a >= 0 && b > a) text = text.slice(a, b + 1);
+  }
+  const u = msg.usage || {};
+  const usage = {
+    prompt_tokens: (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0),
+    completion_tokens: u.output_tokens ?? 0,
+    prompt_tokens_details: { cached_tokens: u.cache_read_input_tokens ?? 0 },
+  };
+  return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: text } }], usage }) };
+}
+
 async function callModel(body) {
   const order = routeOrder();
-  if (!order.length) throw new Error("No model key: add PORTKEY_API_KEY or OPENAI_API_KEY to .env (see .env.example).");
+  if (!order.length) throw new Error("No model key: add ANTHROPIC_API_KEY (or PORTKEY_API_KEY / OPENAI_API_KEY) to .env (see .env.example).");
   let res;
   for (const [i, name] of order.entries()) {
-    const { url, headers } = ROUTES[name]();
-    res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
+    const route = ROUTES[name]();
+    if (route.claude) res = await callClaude(body);
+    else res = await fetch(route.url, { method: "POST", headers: { "Content-Type": "application/json", ...route.headers }, body: JSON.stringify(body) });
     if (res.ok) { preferred = name; return res; }
     // Only a rejected key moves on to the other route; any other error is reported as it is.
     if (![401, 403].includes(res.status) || i === order.length - 1) return res;
@@ -68,10 +141,10 @@ const cacheKey = (body) => createHash("sha256").update(JSON.stringify(body)).dig
 let effortSupported = true;
 let effortError = null;
 // Shown on /api/health: which model answers, and whether the speed setting is being used.
-export const modelStatus = () => ({ model: MODEL, route: modelRoute(), effort: effortSupported ? "used" : `off: ${effortError}` });
+export const modelStatus = () => ({ model: activeModel(), route: modelRoute(), effort: effortSupported ? "used" : `off: ${effortError}` });
 
 export async function chat(messages, { json = false, agent = "other", session = "anonymous", useCache = true, effort } = {}) {
-  const body = { model: MODEL, messages, ...(json && { response_format: { type: "json_object" } }),
+  const body = { model: activeModel(), messages, ...(json && { response_format: { type: "json_object" } }),
     ...(effort && effortSupported && { reasoning_effort: effort }) };
   const key = cacheKey(body);
   const hit = useCache && cache[key];

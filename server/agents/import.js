@@ -8,7 +8,7 @@ import { PROFILE_SHAPE, SAFETY, accessibility, rulesFor, keepKnown } from "./com
 const SYSTEM = `You read resumes and LinkedIn profiles for a job search app and extract a structured profile.
 ${rulesFor("maya")}
 Reply ONLY with JSON: {"profile": ${PROFILE_SHAPE}, "summary": string, "missing": [string]}
-Capture everything the resume states so the applicant is never asked for it again: every job with all duties and accomplishments (keep numbers like team size, budgets, and results), tools and software, skills, certifications, degrees, and the city.
+Capture everything the resume states so the applicant is never asked for it again: every job with all duties and accomplishments (keep numbers like team size, budgets, and results), tools and software, skills, certifications (including community credentials such as Certified Community Practitioner or Certified Women's Healing Facilitator), degrees, volunteer and community work, and the city. If they describe how their own lived experience prepares them for community work, put that in lived_experience in their words, framed as a strength.
 If target roles are not stated, infer 1-3 from the most recent titles and career direction. Never guess target pay.
 Use null for unknown fields. "summary" is 1-2 sentences confirming what you found. "missing" lists only important fields the resume truly does not answer.`;
 

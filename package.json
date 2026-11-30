@@ -11,6 +11,7 @@
     "check": "node server/check-key.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.15.0",
     "pg": "^8.13.0"
   }
 }

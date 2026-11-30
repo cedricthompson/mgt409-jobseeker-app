@@ -38,6 +38,26 @@
     { "name": "United Way", "query": "United Way", "group": "Workforce nonprofits", "metros": ["any"],
       "keywords": ["community", "program", "manager", "director", "development", "fundraising", "partnership", "workforce", "impact", "coordinator"] },
     { "name": "Year Up", "query": "Year Up", "group": "Workforce nonprofits", "metros": ["Washington, DC", "Baltimore", "New York City", "Chicago", "Boston", "San Francisco Bay Area", "Philadelphia", "Atlanta", "Seattle", "Los Angeles", "Columbus"],
-      "keywords": ["workforce", "career", "coach", "instructor", "program", "employer", "partnership", "director", "manager", "student", "youth", "training"] }
+      "keywords": ["workforce", "career", "coach", "instructor", "program", "employer", "partnership", "director", "manager", "student", "youth", "training"] },
+    { "name": "DC Office of Neighborhood Safety and Engagement", "query": "Office of Neighborhood Safety and Engagement", "group": "DC community and lived-experience employers", "metros": ["Washington, DC"],
+      "keywords": ["violence", "interrupter", "intervention", "credible", "messenger", "outreach", "community", "safety", "mentor", "youth", "reentry", "peer"] },
+    { "name": "DC Department of Behavioral Health", "query": "DC Department of Behavioral Health", "group": "DC community and lived-experience employers", "metros": ["Washington, DC"],
+      "keywords": ["peer", "recovery", "support", "specialist", "outreach", "navigator", "community", "behavioral", "health", "case", "coordinator"] },
+    { "name": "Collaborative Solutions for Communities", "query": "Collaborative Solutions for Communities", "group": "DC community and lived-experience employers", "metros": ["Washington, DC"],
+      "keywords": ["community", "family", "outreach", "violence", "intervention", "youth", "facilitator", "navigator", "program", "coordinator", "advocate"] },
+    { "name": "Pathways to Housing DC", "query": "Pathways to Housing DC", "group": "DC community and lived-experience employers", "metros": ["Washington, DC"],
+      "keywords": ["peer", "outreach", "housing", "navigator", "case", "support", "specialist", "recovery", "community"] },
+    { "name": "So Others Might Eat", "query": "So Others Might Eat SOME", "group": "DC community and lived-experience employers", "metros": ["Washington, DC"],
+      "keywords": ["peer", "recovery", "outreach", "case", "counselor", "support", "housing", "navigator", "workforce", "program"] },
+    { "name": "Sasha Bruce Youthwork", "query": "Sasha Bruce Youthwork", "group": "DC community and lived-experience employers", "metros": ["Washington, DC"],
+      "keywords": ["youth", "mentor", "outreach", "program", "coordinator", "facilitator", "advocate", "family", "counselor", "community"] },
+    { "name": "N Street Village", "query": "N Street Village", "group": "DC community and lived-experience employers", "metros": ["Washington, DC"],
+      "keywords": ["women", "peer", "recovery", "case", "support", "facilitator", "advocate", "housing", "outreach", "healing", "program"] },
+    { "name": "House of Ruth", "query": "House of Ruth Washington DC", "group": "DC community and lived-experience employers", "metros": ["Washington, DC"],
+      "keywords": ["women", "survivor", "advocate", "facilitator", "healing", "family", "housing", "case", "support", "program", "children"] },
+    { "name": "District Alliance for Safe Housing", "query": "District Alliance for Safe Housing", "group": "DC community and lived-experience employers", "metros": ["Washington, DC"],
+      "keywords": ["survivor", "advocate", "women", "housing", "facilitator", "healing", "case", "support", "program", "navigator"] },
+    { "name": "Covenant House Washington", "query": "Covenant House Washington", "group": "DC community and lived-experience employers", "metros": ["Washington, DC"],
+      "keywords": ["youth", "mentor", "outreach", "advocate", "program", "coordinator", "residential", "case", "community", "workforce"] }
   ]
 }

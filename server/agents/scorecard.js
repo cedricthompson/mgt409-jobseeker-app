@@ -85,7 +85,8 @@ export const FAMILIES = {
   healthcare_professional: { label: "healthcare professional",      interview: 35, hire: 0.45, promo: 10, r12: 80, r18: 73, r24: 67 },
   skilled_trades:          { label: "skilled trades",               interview: 30, hire: 0.45, promo: 12, r12: 72, r18: 64, r24: 57 },
   office_admin:            { label: "office and administrative",    interview: 18, hire: 0.35, promo: 10, r12: 72, r18: 64, r24: 57 },
-  education:               { label: "education",                    interview: 20, hire: 0.40, promo: 6,  r12: 82, r18: 75, r24: 70 },
+  community_social_services:{ label: "community and social services", interview: 25, hire: 0.40, promo: 8, r12: 70, r18: 62, r24: 55 },
+  education:               { label: "education",                   interview: 20, hire: 0.40, promo: 6,  r12: 82, r18: 75, r24: 70 },
   it_tech:                 { label: "IT and technology",            interview: 15, hire: 0.30, promo: 12, r12: 78, r18: 70, r24: 63 },
   management_professional: { label: "management and professional",  interview: 12, hire: 0.30, promo: 10, r12: 80, r18: 72, r24: 65 },
   government_federal:      { label: "federal government",           interview: 12, hire: 0.30, promo: 8,  r12: 88, r18: 84, r24: 80 },
@@ -130,7 +131,7 @@ export function predict(labels, fit, parts) {
 }
 
 const SYSTEM = `You are the Scorecard agent of a job search app. For each job, using the applicant profile:
-1. "family": the job family, one of: ${Object.keys(FAMILIES).join(", ")}. Use government_federal for U.S. federal agency jobs.
+1. "family": the job family, one of: ${Object.keys(FAMILIES).join(", ")}. Use government_federal for U.S. federal agency jobs. Use community_social_services for peer support, outreach, violence intervention, credible messenger, reentry, navigation, advocacy, community facilitation and similar community roles.
 2. "level": entry, mid, or senior.
 3. "competition": low, medium, or high (how many qualified applicants such a job usually draws; remote and well-paid professional jobs are high).
 4. "onet": the code of the O*NET occupation from "onet_options" that best fits the job, or null if none fits.
@@ -144,6 +145,10 @@ const SYSTEM = `You are the Scorecard agent of a job search app. For each job, u
 8. "explanation": one sentence on what most helps or hurts this applicant's chances. Do not state percentages.
 9. "improve": the single most useful action to raise the applicant's chances.
 Judge only from the applicant's real skills and experience. Senior experience that covers a requirement counts.
+Lived experience counts as real experience: a requirement for lived experience (of recovery, incarceration, violence, homelessness
+and so on) is met when the profile's lived_experience shows it, and community work, volunteering and mentoring count as experience
+for community roles. A community certification such as Certified Community Practitioner counts toward peer, outreach and community
+roles' training requirements, but never toward a license or state certification the job names that the applicant doesn't hold.
 Use only job-related factors. Never use or infer protected traits (race, gender, age, disability, religion, national origin).
 ${rulesFor("priya")}
 Reply ONLY with JSON: {"jobs": [{"id": string, "family": string, "level": string, "competition": string, "onet": string | null,
