@@ -54,6 +54,17 @@ async function inParallel(items, limit, fn) {
 export const qualifies = (c) => c?.predictions?.interview >= MIN_INTERVIEW && c?.predictions?.hire >= MIN_HIRE;
 // Both chances matter, so jobs are ranked by the chance of getting an interview and then the offer.
 const bothChances = (c) => (c.predictions.interview / 100) * (c.predictions.hire / 100);
+// Jobs that fit what the applicant asked for (their job titles, or community work when they bring lived experience) are
+// listed before other jobs they could get, even when an unrelated entry-level job has better odds.
+const GENERIC = new Set(["specialist", "coordinator", "worker", "manager", "associate", "assistant", "aide", "staff", "lead", "services",
+  "service", "senior", "junior", "and", "the", "of", "for", "full", "part", "time", "i", "ii", "iii", "dc", "washington", "remote"]);
+const wantWords = (t) => String(t || "").toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 2 && !GENERIC.has(w));
+export function wantedJob(profile, job, card) {
+  const want = new Set(searchRoles(profile).slice(0, 6).flatMap(wantWords));
+  if (wantWords(job.title).some((w) => want.has(w))) return true;
+  const lived = (profile.lived_experience || []).length > 0;
+  return lived && card?.labels?.family === "community_social_services";
+}
 
 const wantsRemote = (p) => /remote|any|hybrid|open/i.test(p.work_mode || "");
 
@@ -202,13 +213,13 @@ export async function matchJobs({ profile = {}, session, prefs, round = 0, exclu
         const card = byId[m.id];
         if (!qualifies(card)) continue;
         const gaps = (card.requirements || []).filter((x) => !x.have).map((x) => x.skill).slice(0, 3);
-        found.push({ ...m, fit: card.overall >= 80 ? "strong" : "good", why: "", gaps, card }); // the card shows its explanation
+        found.push({ ...m, fit: card.overall >= 80 ? "strong" : "good", why: "", gaps, card, wanted: wantedJob(profile, m.job, card) }); // the card shows its explanation
       }
     }
     timing.push({ ...step, jobs: fresh.length });
     if (data === "sample") { r = MAX_WIDEN + 1; break; } // nothing more to search
   }
-  found.sort((a, b) => bothChances(b.card) - bothChances(a.card));
+  found.sort((a, b) => Number(b.wanted) - Number(a.wanted) || bothChances(b.card) - bothChances(a.card));
   return {
     matches: found, data, considered, scored, timing,
     min: { interview: MIN_INTERVIEW, hire: MIN_HIRE },

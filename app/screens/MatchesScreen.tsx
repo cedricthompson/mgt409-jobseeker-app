@@ -11,7 +11,7 @@ import Brand from '../components/Brand';
 import CoachKey from '../components/CoachKey';
 
 type Job = { id: string; hiring_now?: boolean; title: string; company?: string; city?: string; pay_min?: number; pay_max?: number; pay_estimated?: boolean; pay_text?: string; url?: string; source?: string };
-type Match = { id: string; fit: 'strong' | 'good' | 'stretch'; why: string; gaps: string[]; job: Job; card?: Card };
+type Match = { id: string; fit: 'strong' | 'good' | 'stretch'; why: string; gaps: string[]; job: Job; card?: Card; wanted?: boolean };
 type Employer = { name: string; kind: string; city?: string | null; website?: string | null; openings: number; example: string };
 type MatchReply = { matches: Match[]; data: string; considered: number; scored: number; next_round: number | null; checked: string[]; reach_out: Employer[] };
 export const MATCHES_KEY = 'matches.v3';
@@ -109,9 +109,10 @@ export default function MatchesScreen({ profile, prefs, onBack, onTracker, onChe
   const save = (id: string, job: Job, c?: Card) =>
     tracker.add(id, job, c ? { overall: c.overall, predictions: c.predictions } : undefined);
 
-  // Only jobs with at least a 50% chance of an interview and of an offer are shown, best combined chance first.
+  // Only jobs with at least a 50% chance of an interview and of an offer are shown. Jobs that fit what the applicant
+  // asked for come first (server: matcher.js wantedJob), then the best combined chance.
   const both = (m: Match) => (cards[m.id]?.predictions.interview ?? 0) * (cards[m.id]?.predictions.hire ?? 0);
-  const good = matches.filter((m) => qualifies(cards[m.id])).sort((a, b) => both(b) - both(a));
+  const good = matches.filter((m) => qualifies(cards[m.id])).sort((a, b) => Number(!!b.wanted) - Number(!!a.wanted) || both(b) - both(a));
   const scored = !step && considered > 0;
 
   // A short summary of the scored jobs for the coach the applicant opens (Priya uses it most): how many qualify,

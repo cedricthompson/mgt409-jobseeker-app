@@ -5,16 +5,35 @@ const cache = new Map();
 export async function geocode(place) {
   if (!place || /remote|multiple|negotiable/i.test(place)) return null;
   if (cache.has(place)) return cache.get(place);
-  let point = null;
-  try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=${encodeURIComponent(place)}`, {
-      headers: { "User-Agent": "MGT409-JobSeeker-App (student project)" }, signal: AbortSignal.timeout(5000),
-    });
-    const [hit] = await res.json();
-    if (hit) point = { lat: Number(hit.lat), lng: Number(hit.lon) };
-    cache.set(place, point); // remember real answers, including "no such place"
-  } catch { /* lookup failed (slow or busy): try again next time; commute score falls back to unknown */ }
+  // People often add a neighborhood: "Washington, DC (Northwest, near Petworth)". Nominatim finds nothing for that,
+  // which used to mean no live job search at all, so simpler forms of the place are tried too.
+  const inside = /\(([^)]*)\)/.exec(place)?.[1]?.replace(/\b(near|around|in|the)\b/gi, " ").replace(/\s+/g, " ").trim();
+  const bare = place.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
+  const tries = [...new Set([place, inside && bare ? `${inside.split(",").pop().trim()}, ${bare}` : null, bare].filter(Boolean))];
+  let point = null, failed = false;
+  for (const q of tries) {
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=${encodeURIComponent(q)}`, {
+        headers: { "User-Agent": "MGT409-JobSeeker-App (student project)" }, signal: AbortSignal.timeout(5000),
+      });
+      const [hit] = await res.json();
+      if (hit) { point = { lat: Number(hit.lat), lng: Number(hit.lon) }; break; }
+    } catch { failed = true; /* slow, busy, or rate-limited: fall back below */ }
+  }
+  // Still nothing (or the lookup service is busy, as when a whole class searches at once): if the place names a metro
+  // we know, use its center so the live job search still runs, and the commute is a rough estimate.
+  if (!point) {
+    const m = metroByName(place);
+    if (m) point = { lat: m.lat, lng: m.lng };
+  }
+  if (point || !failed) cache.set(place, point); // remember real answers, including "no such place"
   return point;
+}
+
+const METRO_WORDS = { "Washington, DC": /\bwashington\b|\bd\.?\s?c\.?\b|\bdistrict of columbia\b/i, "New York City": /\bnew york\b|\bnyc\b|brooklyn|bronx|queens/i,
+  "San Francisco Bay Area": /san francisco|oakland|\bbay area\b/i, "Los Angeles": /los angeles|\bl\.?a\.?\b/i };
+function metroByName(place) {
+  return METROS.find((m) => (METRO_WORDS[m.name] || new RegExp(`\\b${m.name.split(",")[0]}\\b`, "i")).test(place)) || null;
 }
 
 function km(a, b) {
