@@ -31,6 +31,7 @@ export default function InterviewScreen({ item, profile, prefs, onBack }: {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [micKey, setMicKey] = useState(0);
+  const [begun, setBegun] = useState(false);
   const typedBefore = useRef('');
   const started = useRef(false);
   const job = item.job;
@@ -43,14 +44,17 @@ export default function InterviewScreen({ item, profile, prefs, onBack }: {
     started.current = true;
     post<{ intro: string; questions: Question[] }>('/api/interview', { action: 'start', profile, prefs, job })
       .then((r) => {
+        // Not read aloud yet: iPhones only allow speech that starts from a tap, so the applicant taps Start.
         setIntro(r.intro); setQuestions(r.questions);
-        if (r.questions[0]) speak(`${r.intro} First question. ${r.questions[0].question}`);
       })
       .catch((e) => setError(`Something went wrong. ${(e as Error).message}`))
       .finally(() => setLoading(false));
   }, []);
 
-  const q = questions[at];
+  const q = begun ? questions[at] : undefined;
+  function begin() { setBegun(true); if (questions[0]) speak(`${intro} First question. ${questions[0].question}`); }
+  const speakFeedback = (f: Feedback) =>
+    speak([`You scored ${f.score} out of 5.`, ...f.went_well, 'Next time,', ...f.try_next, f.encouragement].filter(Boolean).join(' '));
   const done = questions.length > 0 && at >= questions.length;
 
   async function submit() {
@@ -61,7 +65,7 @@ export default function InterviewScreen({ item, profile, prefs, onBack }: {
       const f = await post<Feedback>('/api/interview', { action: 'feedback', profile, prefs, job, question: q.question, answer: draft.trim() });
       setFeedback(f);
       setBest((b) => ({ ...b, [at]: Math.max(b[at] ?? 0, f.score) }));
-      if (prefs.read_aloud) speak(`${f.encouragement} ${f.try_next.join(' ')}`);
+      if (prefs.read_aloud) speakFeedback(f); // may stay silent on iPhones (no tap); the Hear button always works
     } catch (e) {
       setError(`Something went wrong. ${(e as Error).message}`);
     } finally {
@@ -69,7 +73,7 @@ export default function InterviewScreen({ item, profile, prefs, onBack }: {
     }
   }
 
-  function tryAgain() { setFeedback(null); setDraft(''); speak(q.question); }
+  function tryAgain() { setFeedback(null); setDraft(''); if (q) speak(q.question); }
   function next() {
     const n = at + 1;
     setFeedback(null); setDraft(''); setAt(n);
@@ -104,6 +108,16 @@ export default function InterviewScreen({ item, profile, prefs, onBack }: {
           {error ? <Text style={styles.error} role="alert">{error}</Text> : null}
         </View>
 
+        {!begun && questions.length > 0 && (
+          <View style={styles.card}>
+            <Text style={type.body}>Marcus will ask {questions.length} questions out loud. Answer the way you would in a real interview: tap
+              <Text style={{ fontWeight: '700' }}> Speak</Text>, talk, then tap <Text style={{ fontWeight: '700' }}>Stop</Text>. You choose what to share about your own story.</Text>
+            <Pressable style={styles.primary} onPress={begin} accessibilityRole="button" accessibilityLabel="Start the interview">
+              <Text style={styles.primaryText}>▶ Start the interview</Text>
+            </Pressable>
+          </View>
+        )}
+
         {q && (
           <View style={styles.card}>
             <Text style={styles.count}>Question {at + 1} of {questions.length}</Text>
@@ -119,11 +133,15 @@ export default function InterviewScreen({ item, profile, prefs, onBack }: {
                   style={styles.input}
                   value={draft}
                   onChangeText={setDraft}
-                  placeholder={canDictate ? 'Tap Speak and answer out loud, or type' : 'Type your answer, or use the keyboard microphone'}
+                  placeholder={canDictate ? 'Tap Speak and answer out loud, or type' : 'Tap the microphone on your keyboard to speak, or type'}
                   placeholderTextColor={colors.muted}
                   accessibilityLabel="Your answer"
                   multiline
                 />
+                {!canDictate && (
+                  <Text style={type.small}>This browser can't listen. On a phone, tap in the box and use the microphone key on your keyboard.
+                    On a laptop, open ForeSIGHT in Chrome, Edge or Safari to speak, or type your answer.</Text>
+                )}
                 <View style={styles.row}>
                   <MicButton
                     key={micKey}
@@ -145,6 +163,9 @@ export default function InterviewScreen({ item, profile, prefs, onBack }: {
             {feedback && (
               <View style={{ gap: space.sm }}>
                 <Text style={styles.score} accessibilityLabel={`Score ${feedback.score} out of 5`}>Score: {feedback.score} out of 5</Text>
+                <Pressable onPress={() => speakFeedback(feedback)} accessibilityRole="button" accessibilityLabel="Hear Marcus's feedback" style={styles.secondary}>
+                  <Text style={styles.secondaryText}>🔊 Hear Marcus's feedback</Text>
+                </Pressable>
                 <View style={styles.starRow} accessibilityLabel={`STAR check: ${STAR.map(([k, l]) => `${l} ${feedback.star[k] ? 'yes' : 'missing'}`).join(', ')}`}>
                   {STAR.map(([k, l]) => (
                     <View key={k} style={[styles.starChip, feedback.star[k] ? styles.starOn : styles.starOff]}>
