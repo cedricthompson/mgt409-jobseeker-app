@@ -1,7 +1,7 @@
-// Interview practice with Marcus for one saved job. Marcus reads each question aloud (device speech, no tokens),
+// Interview practice with Marcus for one saved job. Marcus reads each question aloud in a natural voice (voice.ts:
+// ElevenLabs through the server, or the device's best built-in voice),
 // the applicant answers by voice or typing, and gets STAR feedback with a stronger sample answer. They can try a
 // question again as often as they like, and see a short summary at the end.
-import * as Speech from 'expo-speech';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from 'react-native';
 import { post, Prefs, Profile } from '../api';
@@ -11,11 +11,12 @@ import Brand from '../components/Brand';
 import Avatar from '../components/Avatar';
 import MicButton, { canDictate } from '../components/MicButton';
 import { voiceFor } from './SettingsScreen';
+import { prepare, say, Say, stopVoice, unlockAudio } from '../voice';
 
-type Question = { question: string; tip: string };
+type Question = { question: string; tip: string; say?: Say; replay?: Say };
 type Feedback = {
   score: number; star: { situation: boolean; task: boolean; action: boolean; result: boolean };
-  went_well: string[]; try_next: string[]; stronger_answer: string; encouragement: string;
+  went_well: string[]; try_next: string[]; stronger_answer: string; encouragement: string; say?: Say;
 };
 const STAR: [keyof Feedback['star'], string][] = [['situation', 'Situation'], ['task', 'Task'], ['action', 'Action'], ['result', 'Result']];
 
@@ -36,8 +37,8 @@ export default function InterviewScreen({ item, profile, prefs, onBack }: {
   const started = useRef(false);
   const job = item.job;
   const voice = voiceFor(prefs.language);
-  const speak = (text: string) => { Speech.stop(); Speech.speak(text, { language: voice }); };
-  useEffect(() => () => { Speech.stop(); }, []);
+  const speak = (line?: Say) => { say(line, voice); };
+  useEffect(() => () => { stopVoice(); }, []);
 
   useEffect(() => {
     if (started.current) return;
@@ -46,15 +47,15 @@ export default function InterviewScreen({ item, profile, prefs, onBack }: {
       .then((r) => {
         // Not read aloud yet: iPhones only allow speech that starts from a tap, so the applicant taps Start.
         setIntro(r.intro); setQuestions(r.questions);
+        prepare(r.questions[0]?.say); // fetch the first line's voice while they read the intro
       })
       .catch((e) => setError(`Something went wrong. ${(e as Error).message}`))
       .finally(() => setLoading(false));
   }, []);
 
   const q = begun ? questions[at] : undefined;
-  function begin() { setBegun(true); if (questions[0]) speak(`${intro} First question. ${questions[0].question}`); }
-  const speakFeedback = (f: Feedback) =>
-    speak([`You scored ${f.score} out of 5.`, ...f.went_well, 'Next time,', ...f.try_next, f.encouragement].filter(Boolean).join(' '));
+  function begin() { unlockAudio(); setBegun(true); speak(questions[0]?.say); prepare(questions[1]?.say); }
+  const speakFeedback = (f: Feedback) => speak(f.say);
   const done = questions.length > 0 && at >= questions.length;
 
   async function submit() {
@@ -64,6 +65,7 @@ export default function InterviewScreen({ item, profile, prefs, onBack }: {
     try {
       const f = await post<Feedback>('/api/interview', { action: 'feedback', profile, prefs, job, question: q.question, answer: draft.trim() });
       setFeedback(f);
+      prepare(f.say); prepare(questions[at + 1]?.say); // ready before they tap Hear or Next
       setBest((b) => ({ ...b, [at]: Math.max(b[at] ?? 0, f.score) }));
       if (prefs.read_aloud) speakFeedback(f); // may stay silent on iPhones (no tap); the Hear button always works
     } catch (e) {
@@ -73,14 +75,14 @@ export default function InterviewScreen({ item, profile, prefs, onBack }: {
     }
   }
 
-  function tryAgain() { setFeedback(null); setDraft(''); if (q) speak(q.question); }
+  function tryAgain() { setFeedback(null); setDraft(''); speak(q?.replay); }
   function next() {
     const n = at + 1;
     setFeedback(null); setDraft(''); setAt(n);
-    if (questions[n]) speak(`Question ${n + 1}. ${questions[n].question}`);
-    else Speech.stop();
+    if (questions[n]) { speak(questions[n].say); prepare(questions[n + 1]?.say); }
+    else stopVoice();
   }
-  function restart() { setAt(0); setFeedback(null); setDraft(''); setBest({}); if (questions[0]) speak(questions[0].question); }
+  function restart() { setAt(0); setFeedback(null); setDraft(''); setBest({}); speak(questions[0]?.replay); }
 
   const scores = Object.values(best);
   const average = scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : 0;
@@ -122,7 +124,7 @@ export default function InterviewScreen({ item, profile, prefs, onBack }: {
           <View style={styles.card}>
             <Text style={styles.count}>Question {at + 1} of {questions.length}</Text>
             <Text style={styles.question} role="heading" aria-level={2}>{q.question}</Text>
-            <Pressable onPress={() => speak(q.question)} accessibilityRole="button" accessibilityLabel="Hear the question again" style={styles.secondary}>
+            <Pressable onPress={() => speak(q.replay)} accessibilityRole="button" accessibilityLabel="Hear the question again" style={styles.secondary}>
               <Text style={styles.secondaryText}>🔊 Hear the question</Text>
             </Pressable>
             {q.tip ? <Text style={type.small}>Tip: {q.tip}</Text> : null}
@@ -147,7 +149,7 @@ export default function InterviewScreen({ item, profile, prefs, onBack }: {
                     key={micKey}
                     language={voice}
                     disabled={loading}
-                    onStart={() => { Speech.stop(); typedBefore.current = draft ? `${draft.trim()} ` : ''; }}
+                    onStart={() => { stopVoice(); typedBefore.current = draft ? `${draft.trim()} ` : ''; }}
                     onText={(spoken) => setDraft(typedBefore.current + spoken)}
                   />
                   <Pressable

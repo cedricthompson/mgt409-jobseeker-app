@@ -5,13 +5,17 @@
 // A caller who springs a trap is flagged and blocked from the app's API for 24 hours.
 import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import { repoRoot } from "./env.js";
 
 const sha = (s) => createHash("sha256").update(String(s)).digest("hex");
 // A secret that is stable across restarts but never in the repo: derived from the model key, or set SECURITY_SECRET.
 const SECRET = process.env.SECURITY_SECRET || sha(`foresight-security:${process.env.PORTKEY_API_KEY || process.env.OPENAI_API_KEY || randomBytes(16).toString("hex")}`);
 const secretCode = (name, n = 10) => sha(`${SECRET}:${name}`).slice(0, n);
+// Text-to-speech costs money per character, so the voice endpoint only speaks text the server wrote: each spoken line
+// the server sends to the app carries this signature, and /api/voice refuses text without a matching one.
+export const speechSig = (text) => createHmac("sha256", SECRET).update(`voice:${text}`).digest("hex").slice(0, 32);
+export const signed = (text) => ({ text: String(text), sig: speechSig(String(text)) });
 
 // ---- Who is calling ----
 // On Render the site sits behind Cloudflare, which sets CF-Connecting-IP to the real visitor and rejects visitors who

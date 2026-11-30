@@ -12,11 +12,13 @@ import { matchJobs } from "./agents/matcher.js";
 import { scorecard } from "./agents/scorecard.js";
 import { coach } from "./agents/coach.js";
 import { interview } from "./agents/interview.js";
+import { speak, voiceEnabled } from "./voice.js";
 import { checkJob } from "./agents/jobreader.js";
 import { accountsEnabled, deleteMine, getMine, saveMine, signIn, signOut, signUp } from "./accounts.js";
 import { jsearchQuota, prefetchJobs, sourceStatus, sourcesConfigured } from "./sources.js";
 import { timingSafeEqual } from "node:crypto";
 import { recordClientEvent, recordServerEvent, summary } from "./stats.js";
+import { speechSig } from "./security.js";
 import { BAIT_PATHS, HONEY, ROBOTS, baitBody, clientId, isFlagged, isHoneyEmail, recentEvents, record, redactContacts, scan, trap } from "./security.js";
 
 const PORT = process.env.PORT || 3001;
@@ -33,6 +35,16 @@ function allowed(ip) {
   if (recent.length >= RATE.perHour) return false;
   recent.push(now);
   hits.set(ip, recent);
+  return true;
+}
+
+// Voice requests get their own, roomier hourly limit per visitor (VOICE_PER_HOUR): a whole class shares one address.
+const voiceHits = new Map();
+function voiceAllowed(ip) {
+  const now = Date.now(), cap = Number(process.env.VOICE_PER_HOUR || 3000);
+  const recent = (voiceHits.get(ip) || []).filter((t) => now - t < 3600e3);
+  if (recent.length >= cap) return false;
+  recent.push(now); voiceHits.set(ip, recent);
   return true;
 }
 
@@ -65,7 +77,7 @@ async function readBody(req) {
 
 const routes = {
   "GET /api/health": async () => ({ ok: true, started: STARTED, version: (process.env.RENDER_GIT_COMMIT || "local").slice(0, 7),
-    database: process.env.DATABASE_URL ? "set" : "missing", accounts: accountsEnabled(), sources: sourcesConfigured(), jsearch_quota: jsearchQuota, ...modelStatus(), last: sourceStatus }),
+    database: process.env.DATABASE_URL ? "set" : "missing", accounts: accountsEnabled(), sources: sourcesConfigured(), jsearch_quota: jsearchQuota, voice: voiceEnabled() ? "elevenlabs" : "device", ...modelStatus(), last: sourceStatus }),
   // Totals only. Per-session numbers used to be public here, which showed anyone who else was using the app (red-team P1).
   "GET /api/usage": async () => ({ total: usage.total, byAgent: usage.byAgent }),
   "POST /api/intake": async (req) => intake(await readJson(req)),
@@ -89,6 +101,7 @@ const routes = {
   "PUT /api/me": async (req) => saveMine(req, await readJson(req)),
   "DELETE /api/me": async (req) => deleteMine(req),
   "POST /api/event": async () => ({ ok: true }), // handled before the hourly limit (see below)
+  "POST /api/voice": async () => ({}), // audio, handled before the hourly limit (see below)
 };
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
@@ -222,6 +235,26 @@ const server = createServer(async (req, res) => {
     if (!eventAllowed(id)) return send(res, 429, { error: "Too many events." });
     try { recordClientEvent(await readJson(req)); } catch { /* not counted */ }
     return send(res, 200, { ok: true });
+  }
+  // Marcus's voice (voice.js): audio, not JSON. Only text the server signed is spoken, so the public site can't be used
+  // to run up the voice bill; it has its own hourly limit so voicing answers never uses up coaching requests.
+  if (path === "/api/voice" && req.method === "POST") {
+    if (!voiceAllowed(id)) return send(res, 429, { error: "Too many voice requests. Please try again in a little while." });
+    try {
+      const b = await readJson(req);
+      if (!b || typeof b.text !== "string" || !b.text.trim() || b.text.length > 2500 || b.sig !== speechSig(b.text)) {
+        record({ rule: "voice-unsigned", severity: "medium", req, action: "refused (403)" });
+        return send(res, 403, { error: "This request was blocked." });
+      }
+      if (!voiceEnabled()) return send(res, 404, { error: "No voice service is set up." });
+      const audio = await speak(b.text);
+      res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": audio.length, "Cache-Control": "private, max-age=86400",
+        "Access-Control-Allow-Origin": "*" });
+      return res.end(audio);
+    } catch (err) {
+      console.error("Voice failed:", err.message);
+      return send(res, 502, { error: "The voice is unavailable right now." });
+    }
   }
   if (req.method === "POST" && !allowed(id)) {
     record({ rule: "hourly-limit", severity: "low", req, action: "refused (429)" });

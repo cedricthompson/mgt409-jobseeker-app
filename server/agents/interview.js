@@ -5,6 +5,7 @@
 import { chat } from "../llm.js";
 import { accessibility, dataBlock, rulesFor } from "./common.js";
 import { jobFacts } from "./fairness.js";
+import { signed } from "../security.js";
 
 const SYSTEM = `You are Marcus, the Application Coach of a job search app, running a practice job interview.
 ${rulesFor("marcus")}
@@ -48,7 +49,11 @@ export async function interview({ action, profile = {}, job = {}, question, answ
       { json: true, agent: "interview:start", session }
     );
     const out = JSON.parse(text);
-    return { intro: String(out.intro || ""), questions: (out.questions || []).slice(0, 6).map((q) => ({ question: String(q.question || ""), tip: String(q.tip || "") })) };
+    const intro = String(out.intro || "");
+    const questions = (out.questions || []).slice(0, 6).map((q) => ({ question: String(q.question || ""), tip: String(q.tip || "") }));
+    // Every line Marcus says aloud, signed so the voice endpoint will speak it (security.js speechSig).
+    return { intro, questions: questions.map((q, i) => ({ ...q,
+      say: signed(i === 0 ? `${intro} First question. ${q.question}` : `Question ${i + 1}. ${q.question}`), replay: signed(q.question) })) };
   }
   if (action === "feedback") {
     const said = String(answer || "").trim().slice(0, 4000);
@@ -64,8 +69,9 @@ export async function interview({ action, profile = {}, job = {}, question, answ
     const score = Math.max(1, Math.min(5, Math.round(Number(out.score) || 1)));
     const star = Object.fromEntries(["situation", "task", "action", "result"].map((k) => [k, !!out.star?.[k]]));
     const list = (v) => (Array.isArray(v) ? v.map(String).slice(0, 3) : []);
-    return { score, star, went_well: list(out.went_well), try_next: list(out.try_next),
-      stronger_answer: String(out.stronger_answer || ""), encouragement: String(out.encouragement || "") };
+    const went_well = list(out.went_well), try_next = list(out.try_next), encouragement = String(out.encouragement || "");
+    const spoken = [`You scored ${score} out of 5.`, ...went_well, try_next.length ? "Next time," : "", ...try_next, encouragement].filter(Boolean).join(" ");
+    return { score, star, went_well, try_next, stronger_answer: String(out.stronger_answer || ""), encouragement, say: signed(spoken) };
   }
   throw Object.assign(new Error(`Unknown interview action: ${action}`), { status: 400 });
 }
