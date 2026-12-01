@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, SafeAreaView, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { post, Prefs, Profile } from '../api';
 import { recordMatches } from '../facts';
+import MatchFeedback, { SearchFacts } from '../components/MatchFeedback';
 import { colors, radius, space, type, themed } from '../theme';
 import { useTracker } from '../tracker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -35,6 +36,8 @@ export default function MatchesScreen({ profile, prefs, onBack, onTracker, onChe
   const wide = useWindowDimensions().width >= 1100; // coach key beside the list on wide screens, above it on phones
   const tracker = useTracker();
   const [step, setStep] = useState('Finding jobs near you…');
+  // The quick question shown once at the end of each fresh search (components/MatchFeedback.tsx).
+  const [askAbout, setAskAbout] = useState<SearchFacts | null>(null);
   const [matches, setMatches] = useState<Match[]>([]);
   const [cards, setCards] = useState<Record<string, Card>>({});
   const [sample, setSample] = useState(false);
@@ -88,15 +91,22 @@ export default function MatchesScreen({ profile, prefs, onBack, onTracker, onChe
         }
         AsyncStorage.removeItem(OLD_MATCHES_KEY); // made under the old rules: search again
       }
-      setMatches([]); setCards({}); setReachOut([]); setConsidered(0); setChecked([]);
+      setMatches([]); setCards({}); setReachOut([]); setConsidered(0); setChecked([]); setAskAbout(null);
       // Speed: show the first 3 jobs that clear both bars as soon as they're found, then find more in the background.
       const began = Date.now();
       const first = await look(0, { matches: [], checked: [], considered: 0, reach: [], sample: false }, 3);
-      recordMatches((Date.now() - began) / 1000, shown(first.matches)); // for the survey: how quick the first matches were
+      const seconds = (Date.now() - began) / 1000;
+      recordMatches(seconds, shown(first.matches)); // for the survey: how quick the first matches were
+      let final = first.matches;
       if (first.next != null && first.matches.filter((x) => qualifies(x.card)).length < 6) {
         const more = await look(first.next, first, 6);
         recordMatches(null, shown(more.matches));
+        final = more.matches;
       }
+      const list = shown(final), top = list[0];
+      setAskAbout({ seconds: Math.round(seconds), shown: list.length, wanted: list.filter((m) => m.wanted).length,
+        top_match: top ? `${top.job.title}${top.job.company ? ` at ${top.job.company}` : ''}` : undefined,
+        top_interview: top?.card?.predictions.interview, top_offer: top?.card?.predictions.hire });
     } catch (e) {
       setError(`Something went wrong. ${(e as Error).message}`); setStep('');
     }
@@ -279,6 +289,8 @@ export default function MatchesScreen({ profile, prefs, onBack, onTracker, onChe
           </Pressable>
         )}
 
+
+        {!step && askAbout && <MatchFeedback facts={askAbout} onClose={() => setAskAbout(null)} />}
 
         {!step && <SearchElsewhere profile={profile} />}
 

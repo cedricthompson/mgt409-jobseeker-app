@@ -13,7 +13,7 @@ import { scorecard } from "./agents/scorecard.js";
 import { coach } from "./agents/coach.js";
 import { interview } from "./agents/interview.js";
 import { speak, voiceEnabled, voiceStatus } from "./voice.js";
-import { submitSurvey, submitUpdate, surveyEnabled, surveyStatus } from "./survey.js";
+import { submitMatchFeedback, submitSurvey, submitUpdate, surveyEnabled, surveyStatus } from "./survey.js";
 import { checkJob } from "./agents/jobreader.js";
 import { accountsEnabled, deleteMine, getMine, saveMine, signIn, signOut, signUp } from "./accounts.js";
 import { jsearchQuota, prefetchJobs, sourceStatus, sourcesConfigured } from "./sources.js";
@@ -95,6 +95,7 @@ const routes = {
   "POST /api/interview": async (req) => interview(await readJson(req)),
   "POST /api/survey": async (req) => submitSurvey(await readJson(req)),
   "POST /api/job-update": async (req) => submitUpdate(await readJson(req)),
+  "POST /api/match-feedback": async (req) => submitMatchFeedback(await readJson(req)),
   "POST /api/check-job": async (req) => checkJob(await readJson(req)),
   // Accounts (optional): saved profile, settings, and tracker on any device.
   "POST /api/signup": async (req) => signUp(await readJson(req)),

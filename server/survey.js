@@ -1,6 +1,8 @@
 // Feedback and outcomes, saved to The Chart Academy's Smartsheet (not to ForeSIGHT's own database):
 // - the end-of-session survey  -> "ForeSIGHT Class Survey" (one row per participant)
-// - weekly job updates          -> "ForeSIGHT Weekly Job Updates" (one row per interview, offer or new job)
+// - weekly job updates          -> "ForeSIGHT Weekly Job Updates" (one row per interview, offer or new job); a new job also
+//                                  ticks "Landed a job" on their survey row, which stops the weekly reminder emails
+// - the quick question after each job search -> "ForeSIGHT Match Feedback" (one row per search)
 // Needs SMARTSHEET_API_TOKEN. The sheet IDs default to the pilot's sheets; override with SMARTSHEET_SURVEY_SHEET_ID and
 // SMARTSHEET_UPDATES_SHEET_ID. Only known fields are written, each cut to a safe length, so the public form can't be
 // used to put anything else into the sheets.
@@ -8,6 +10,7 @@ const API = process.env.SMARTSHEET_API_URL || "https://api.smartsheet.com/2.0"; 
 const SHEETS = {
   survey: () => process.env.SMARTSHEET_SURVEY_SHEET_ID || "4070518874656644",
   updates: () => process.env.SMARTSHEET_UPDATES_SHEET_ID || "2975705941102468",
+  feedback: () => process.env.SMARTSHEET_FEEDBACK_SHEET_ID || "1357224825016196",
 };
 export const surveyEnabled = () => !!process.env.SMARTSHEET_API_TOKEN;
 export const surveyStatus = { last_ok: null, last_error: null };
@@ -40,6 +43,21 @@ async function addRows(sheet, rows) {
     console.error("Smartsheet save failed:", err.message);
     throw Object.assign(new Error("We couldn't save your answers just now. Please try again in a minute."), { status: 502 });
   }
+}
+
+// When someone reports a new job, tick "Landed a job" on their survey row(s), found by email, so Smartsheet stops their
+// weekly reminder emails. A failure here is logged but doesn't fail their update.
+async function markLanded(mail, on) {
+  const ids = await columnIds("survey");
+  const res = await fetch(`${API}/sheets/${SHEETS.survey()}?columnIds=${ids.Email},${ids["Landed a job"]}&pageSize=5000`, { headers: auth(), signal: AbortSignal.timeout(20e3) });
+  if (!res.ok) throw new Error(`Smartsheet read ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  const { rows = [] } = await res.json();
+  const mine = rows.filter((r) => r.cells?.some((c) => c.columnId === ids.Email && String(c.value || "").toLowerCase() === mail));
+  if (!mine.length) return 0;
+  const put = await fetch(`${API}/sheets/${SHEETS.survey()}/rows`, { method: "PUT", headers: auth(), signal: AbortSignal.timeout(20e3),
+    body: JSON.stringify(mine.map((r) => ({ id: r.id, cells: [{ columnId: ids["Landed a job"], value: true }, { columnId: ids["Job landed on"], value: on }] }))) });
+  if (!put.ok) throw new Error(`Smartsheet update ${put.status}: ${(await put.text()).slice(0, 200)}`);
+  return mine.length;
 }
 
 // ---- Cleaning what the browser sends ----
@@ -118,5 +136,27 @@ export async function submitUpdate(b = {}) {
   const rows = events.length ? events.map((r, i) => (i === 0 ? { ...r, "Jobs applied this week": applied } : r))
     : [{ ...shared, Update: applied ? "Applied only" : "No news this week", "Jobs applied this week": applied }];
   await addRows("updates", rows);
-  return { ok: true, rows: rows.length };
+  const job = events.find((r) => r.Update === "Started job" || r["Accepted offer"] === "Yes");
+  let landed = false;
+  if (job && who.Email) {
+    try { landed = (await markLanded(who.Email, job["Start date"] || today())) > 0; }
+    catch (err) { surveyStatus.last_error = { at: new Date().toISOString(), message: `Landed a job: ${String(err.message).slice(0, 250)}` }; }
+  }
+  return { ok: true, rows: rows.length, landed };
+}
+
+// The quick question at the end of each job search. Name and email only if they've already given them in the survey.
+export async function submitMatchFeedback(b = {}) {
+  if (b.website) return { ok: true };
+  if (!surveyEnabled()) throw Object.assign(new Error("Feedback isn't connected yet."), { status: 503 });
+  const f = b.facts || {};
+  await addRows("feedback", [{
+    Name: text(b.name, 80) || "(not given)", Email: email(b.email), Cohort: pick(b.cohort, COHORTS), Date: today(),
+    "Matches fit (1-5)": pick(b.fit, ONE_TO_FIVE), "Wait was": pick(b.wait, ["Fast", "About right", "Too slow"]),
+    Comment: text(b.comment, 1000),
+    "Seconds to matches": num(f.seconds, 3600), "Matches shown": num(f.shown, 500), "Top match": text(f.top_match, 200),
+    "Top match interview chance %": num(f.top_interview, 100), "Top match offer chance %": num(f.top_offer, 100),
+    "Jobs that fit their goals": num(f.wanted, 500), Device: text(f.device, 60), "Session ID": text(b.session, 40),
+  }]);
+  return { ok: true };
 }
