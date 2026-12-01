@@ -11,6 +11,7 @@ import MatchesScreen, { MATCHES_KEY, OLD_MATCHES_KEY } from './screens/MatchesSc
 import TrackerScreen from './screens/TrackerScreen';
 import CoachScreen, { CoachTask } from './screens/CoachScreen';
 import InterviewScreen from './screens/InterviewScreen';
+import { SurveyScreen, UpdateScreen } from './screens/SurveyScreen';
 import { TrackedJob } from './tracker';
 import SettingsScreen from './screens/SettingsScreen';
 import CheckJobScreen from './screens/CheckJobScreen';
@@ -20,10 +21,16 @@ import { getAccount, pull, scheduleSync } from './account';
 import { API_URL, logEvent } from './api';
 import { StartMethod } from './start';
 
-type Screen = 'welcome' | 'import' | 'chat' | 'matches' | 'tracker' | 'coach' | 'settings' | 'check' | 'account' | 'score';
+type Screen = 'welcome' | 'import' | 'chat' | 'matches' | 'tracker' | 'coach' | 'settings' | 'check' | 'account' | 'score' | 'survey' | 'update';
+// Links that open a page directly: ?survey (end-of-session survey, on the class slides) and ?update (the weekly email).
+const linked = (): Screen => {
+  if (typeof window === 'undefined' || !window.location) return 'welcome';
+  const q = `${window.location.search} ${window.location.hash}`.toLowerCase();
+  return /\bupdate\b/.test(q) ? 'update' : /\bsurvey\b/.test(q) ? 'survey' : 'welcome';
+};
 
 export default function App() {
-  const [screen, setScreenState] = useState<Screen>('welcome');
+  const [screen, setScreenState] = useState<Screen>(linked);
   const [previous, setPrevious] = useState<Screen>('welcome');
   const setScreen = (s: Screen) => { setPrevious(screen); setScreenState(s); };
   const [profile, setProfileState] = useState<Profile>({});
@@ -140,11 +147,15 @@ export default function App() {
         <TrackerScreen
           onBack={() => setScreen(previous === 'tracker' || previous === 'coach' ? 'welcome' : previous)}
           onCoach={(item, task) => { setCoachFor({ item, task }); setScreen('coach'); }}
+          onSurvey={() => setScreen('survey')}
+          onUpdate={() => setScreen('update')}
         />
       )}
       {screen === 'coach' && coachFor && coachFor.task === 'interview_practice' && (
-        <InterviewScreen item={coachFor.item} profile={profile} prefs={prefs} onBack={() => setScreenState('tracker')} />
+        <InterviewScreen item={coachFor.item} profile={profile} prefs={prefs} onBack={() => setScreenState('tracker')} onSurvey={() => setScreen('survey')} />
       )}
+      {screen === 'survey' && <SurveyScreen onBack={() => setScreenState(previous === 'survey' || previous === 'update' ? 'welcome' : previous)} />}
+      {screen === 'update' && <UpdateScreen onBack={() => setScreenState(previous === 'survey' || previous === 'update' ? 'welcome' : previous)} />}
       {screen === 'coach' && coachFor && coachFor.task !== 'interview_practice' && (
         <CoachScreen task={coachFor.task} item={coachFor.item} profile={profile} prefs={prefs} onBack={() => setScreenState('tracker')} />
       )}

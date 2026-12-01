@@ -1,0 +1,122 @@
+// Feedback and outcomes, saved to The Chart Academy's Smartsheet (not to ForeSIGHT's own database):
+// - the end-of-session survey  -> "ForeSIGHT Class Survey" (one row per participant)
+// - weekly job updates          -> "ForeSIGHT Weekly Job Updates" (one row per interview, offer or new job)
+// Needs SMARTSHEET_API_TOKEN. The sheet IDs default to the pilot's sheets; override with SMARTSHEET_SURVEY_SHEET_ID and
+// SMARTSHEET_UPDATES_SHEET_ID. Only known fields are written, each cut to a safe length, so the public form can't be
+// used to put anything else into the sheets.
+const API = process.env.SMARTSHEET_API_URL || "https://api.smartsheet.com/2.0"; // the URL can be changed for tests
+const SHEETS = {
+  survey: () => process.env.SMARTSHEET_SURVEY_SHEET_ID || "4070518874656644",
+  updates: () => process.env.SMARTSHEET_UPDATES_SHEET_ID || "2975705941102468",
+};
+export const surveyEnabled = () => !!process.env.SMARTSHEET_API_TOKEN;
+export const surveyStatus = { last_ok: null, last_error: null };
+const auth = () => ({ Authorization: `Bearer ${process.env.SMARTSHEET_API_TOKEN}`, "Content-Type": "application/json" });
+
+// Column IDs by title, read once per sheet.
+const columns = {};
+async function columnIds(sheet) {
+  columns[sheet] ??= (async () => {
+    const res = await fetch(`${API}/sheets/${SHEETS[sheet]()}/columns?includeAll=true`, { headers: auth(), signal: AbortSignal.timeout(15e3) });
+    if (!res.ok) throw new Error(`Smartsheet columns ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    const { data = [] } = await res.json();
+    return Object.fromEntries(data.map((c) => [c.title, c.id]));
+  })().catch((err) => { delete columns[sheet]; throw err; });
+  return columns[sheet];
+}
+
+async function addRows(sheet, rows) {
+  try {
+    const ids = await columnIds(sheet);
+    const body = rows.map((r) => ({
+      toBottom: true,
+      cells: Object.entries(r).filter(([t, v]) => ids[t] && v !== undefined && v !== null && v !== "").map(([t, v]) => ({ columnId: ids[t], value: v })),
+    }));
+    const res = await fetch(`${API}/sheets/${SHEETS[sheet]()}/rows`, { method: "POST", headers: auth(), body: JSON.stringify(body), signal: AbortSignal.timeout(20e3) });
+    if (!res.ok) throw new Error(`Smartsheet rows ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    surveyStatus.last_ok = new Date().toISOString();
+  } catch (err) {
+    surveyStatus.last_error = { at: new Date().toISOString(), message: String(err.message).slice(0, 300) };
+    console.error("Smartsheet save failed:", err.message);
+    throw Object.assign(new Error("We couldn't save your answers just now. Please try again in a minute."), { status: 502 });
+  }
+}
+
+// ---- Cleaning what the browser sends ----
+const text = (v, n = 300) => (typeof v === "string" ? v.replace(/[\u0000-\u001f]+/g, " ").trim().slice(0, n) : typeof v === "number" ? String(v) : undefined);
+const pick = (v, allowed) => (allowed.includes(String(v)) ? String(v) : undefined);
+const num = (v, max = 1e6) => { const n = Number(v); return Number.isFinite(n) && n >= 0 && n <= max ? Math.round(n * 10) / 10 : undefined; };
+const email = (v) => { const e = text(v, 120)?.toLowerCase(); return e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e : undefined; };
+const date = (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined);
+const today = () => new Date().toISOString().slice(0, 10);
+const weekOf = () => { const d = new Date(); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); }; // Monday
+const COHORTS = ["Certified Community Practitioner", "Certified Women's Healing Facilitator", "Other"];
+const ONE_TO_FIVE = ["1", "2", "3", "4", "5"];
+
+function person(b) {
+  const name = text(b.name, 80);
+  if (!name) throw Object.assign(new Error("Please add your name."), { status: 400 });
+  const mail = email(b.email);
+  if (b.email && !mail) throw Object.assign(new Error("That email doesn't look right. Please check it."), { status: 400 });
+  return { Name: name, Email: mail, Cohort: pick(b.cohort, COHORTS), "Session ID": text(b.session, 40) };
+}
+
+export async function submitSurvey(b = {}) {
+  if (b.website) return { ok: true }; // spam trap: a hidden field only bots fill in
+  if (!surveyEnabled()) throw Object.assign(new Error("The survey isn't connected yet. Please tell a staff member."), { status: 503 });
+  const f = b.facts || {};
+  await addRows("survey", [{
+    ...person(b),
+    Submitted: today(),
+    "Weekly check-ins OK": b.consent === true && !!email(b.email),
+    "Usefulness (1-5)": pick(b.usefulness, ONE_TO_FIVE),
+    "Ease of use (1-5)": pick(b.ease, ONE_TO_FIVE),
+    "Match speed": pick(b.speed, ["Fast", "About right", "Too slow"]),
+    "Matches fit lived experience": pick(b.fit, ["Yes", "Some of them", "No"]),
+    "Marcus practice helpful (1-5)": pick(b.marcus, [...ONE_TO_FIVE, "Didn't try"]),
+    "Plan to apply (next 2 weeks)": pick(b.plan, ["0", "1", "2-3", "4 or more"]),
+    "Would recommend": pick(b.recommend, ["Yes", "Maybe", "No"]),
+    "Most helpful": text(b.helpful, 1000),
+    "What to fix": text(b.fix, 1000),
+    "Seconds to first matches": num(f.seconds_to_matches, 3600),
+    "Matches shown": num(f.matches_shown, 500),
+    "Top match": text(f.top_match, 200),
+    "Top match interview chance %": num(f.top_interview, 100),
+    "Top match offer chance %": num(f.top_offer, 100),
+    "Jobs saved": num(f.jobs_saved, 500),
+    "Saved jobs": text(f.saved_jobs, 1000),
+    "Practice questions answered": num(f.practice_answered, 500),
+    "Avg practice score (of 5)": num(f.practice_avg, 5),
+    Device: text(f.device, 60),
+  }]);
+  return { ok: true };
+}
+
+const UPDATES = ["Interview", "Offer", "Started job"];
+export async function submitUpdate(b = {}) {
+  if (b.website) return { ok: true };
+  if (!surveyEnabled()) throw Object.assign(new Error("Updates aren't connected yet. Please tell a staff member."), { status: 503 });
+  const who = person(b);
+  const shared = { ...who, "Week of": weekOf(), Source: "Participant",
+    "Marcus practice helped": pick(b.marcus, [...ONE_TO_FIVE, "Didn't use"]), Comments: text(b.comments, 1000) };
+  const applied = num(b.jobs_applied, 200);
+  const events = (Array.isArray(b.events) ? b.events : []).slice(0, 10).map((e) => ({
+    ...shared,
+    Update: pick(e.update, UPDATES),
+    "Job title": text(e.job_title, 120),
+    Employer: text(e.employer, 120),
+    "From ForeSIGHT?": pick(e.from_foresight, ["One of my ForeSIGHT matches", "Found it elsewhere"]),
+    "Predicted interview chance %": num(e.predicted_interview, 100),
+    "Predicted offer chance %": num(e.predicted_offer, 100),
+    "Offer received": pick(e.offer_received, ["Yes", "No", "Still waiting"]),
+    Pay: num(e.pay, 1e6),
+    "Pay per": pick(e.pay_per, ["Hour", "Year"]),
+    "Accepted offer": pick(e.accepted, ["Yes", "No", "Still deciding"]),
+    "Start date": date(e.start_date),
+  })).filter((r) => r.Update);
+  // The weekly count of applications goes on the first row; with no interviews or offers it gets its own row.
+  const rows = events.length ? events.map((r, i) => (i === 0 ? { ...r, "Jobs applied this week": applied } : r))
+    : [{ ...shared, Update: applied ? "Applied only" : "No news this week", "Jobs applied this week": applied }];
+  await addRows("updates", rows);
+  return { ok: true, rows: rows.length };
+}

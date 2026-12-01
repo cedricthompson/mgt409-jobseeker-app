@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, SafeAreaView, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { post, Prefs, Profile } from '../api';
+import { recordMatches } from '../facts';
 import { colors, radius, space, type, themed } from '../theme';
 import { useTracker } from '../tracker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -22,6 +23,9 @@ export const OLD_MATCHES_KEY = 'matches.v2';
 export const MATCH_MIN_INTERVIEW = 50;
 export const MATCH_MIN_HIRE = 50;
 const qualifies = (c?: Card) => (c?.predictions.interview ?? 0) >= MATCH_MIN_INTERVIEW && (c?.predictions.hire ?? 0) >= MATCH_MIN_HIRE;
+// The jobs shown, in the order shown: ones that fit what the applicant asked for first, then the best combined chance.
+const both = (m: Match) => (m.card?.predictions.interview ?? 0) * (m.card?.predictions.hire ?? 0);
+const shown = (list: Match[]) => list.filter((m) => qualifies(m.card)).sort((a, b) => Number(!!b.wanted) - Number(!!a.wanted) || both(b) - both(a));
 const money = (n?: number) => (n ? `$${Math.round(n).toLocaleString()}` : '');
 
 export default function MatchesScreen({ profile, prefs, onBack, onTracker, onCheckJob, signedIn, onAccount, onCoach }: {
@@ -86,8 +90,13 @@ export default function MatchesScreen({ profile, prefs, onBack, onTracker, onChe
       }
       setMatches([]); setCards({}); setReachOut([]); setConsidered(0); setChecked([]);
       // Speed: show the first 3 jobs that clear both bars as soon as they're found, then find more in the background.
+      const began = Date.now();
       const first = await look(0, { matches: [], checked: [], considered: 0, reach: [], sample: false }, 3);
-      if (first.next != null && first.matches.filter((x) => qualifies(x.card)).length < 6) await look(first.next, first, 6);
+      recordMatches((Date.now() - began) / 1000, shown(first.matches)); // for the survey: how quick the first matches were
+      if (first.next != null && first.matches.filter((x) => qualifies(x.card)).length < 6) {
+        const more = await look(first.next, first, 6);
+        recordMatches(null, shown(more.matches));
+      }
     } catch (e) {
       setError(`Something went wrong. ${(e as Error).message}`); setStep('');
     }

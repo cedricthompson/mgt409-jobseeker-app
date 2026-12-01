@@ -13,6 +13,7 @@ import { scorecard } from "./agents/scorecard.js";
 import { coach } from "./agents/coach.js";
 import { interview } from "./agents/interview.js";
 import { speak, voiceEnabled, voiceStatus } from "./voice.js";
+import { submitSurvey, submitUpdate, surveyEnabled, surveyStatus } from "./survey.js";
 import { checkJob } from "./agents/jobreader.js";
 import { accountsEnabled, deleteMine, getMine, saveMine, signIn, signOut, signUp } from "./accounts.js";
 import { jsearchQuota, prefetchJobs, sourceStatus, sourcesConfigured } from "./sources.js";
@@ -77,7 +78,7 @@ async function readBody(req) {
 
 const routes = {
   "GET /api/health": async () => ({ ok: true, started: STARTED, version: (process.env.RENDER_GIT_COMMIT || "local").slice(0, 7),
-    database: process.env.DATABASE_URL ? "set" : "missing", accounts: accountsEnabled(), sources: sourcesConfigured(), jsearch_quota: jsearchQuota, voice: voiceEnabled() ? "elevenlabs" : "device", voice_status: voiceStatus, ...modelStatus(), last: sourceStatus }),
+    database: process.env.DATABASE_URL ? "set" : "missing", accounts: accountsEnabled(), sources: sourcesConfigured(), jsearch_quota: jsearchQuota, voice: voiceEnabled() ? "elevenlabs" : "device", voice_status: voiceStatus, survey: surveyEnabled() ? "smartsheet" : "off", survey_status: surveyStatus, ...modelStatus(), last: sourceStatus }),
   // Totals only. Per-session numbers used to be public here, which showed anyone who else was using the app (red-team P1).
   "GET /api/usage": async () => ({ total: usage.total, byAgent: usage.byAgent }),
   "POST /api/intake": async (req) => intake(await readJson(req)),
@@ -92,6 +93,8 @@ const routes = {
   "POST /api/scorecard": async (req) => scorecard(await readJson(req)),
   "POST /api/coach": async (req) => coach(await readJson(req)),
   "POST /api/interview": async (req) => interview(await readJson(req)),
+  "POST /api/survey": async (req) => submitSurvey(await readJson(req)),
+  "POST /api/job-update": async (req) => submitUpdate(await readJson(req)),
   "POST /api/check-job": async (req) => checkJob(await readJson(req)),
   // Accounts (optional): saved profile, settings, and tracker on any device.
   "POST /api/signup": async (req) => signUp(await readJson(req)),

@@ -16,6 +16,8 @@ services:
         sync: false
       - key: ELEVENLABS_API_KEY # Marcus's natural voice (optional)
         sync: false
+      - key: SMARTSHEET_API_TOKEN # survey and weekly job updates go to Smartsheet
+        sync: false
       - key: PORTKEY_API_KEY
         sync: false
       - key: USAJOBS_API_KEY

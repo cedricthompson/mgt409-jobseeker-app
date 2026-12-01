@@ -12,6 +12,7 @@ import Avatar from '../components/Avatar';
 import MicButton, { canDictate } from '../components/MicButton';
 import { voiceFor } from './SettingsScreen';
 import { prepare, say, Say, stopVoice, unlockAudio } from '../voice';
+import { recordPractice } from '../facts';
 
 type Question = { question: string; tip: string; say?: Say; replay?: Say };
 type Feedback = {
@@ -20,8 +21,8 @@ type Feedback = {
 };
 const STAR: [keyof Feedback['star'], string][] = [['situation', 'Situation'], ['task', 'Task'], ['action', 'Action'], ['result', 'Result']];
 
-export default function InterviewScreen({ item, profile, prefs, onBack }: {
-  item: TrackedJob; profile: Profile; prefs: Prefs; onBack: () => void;
+export default function InterviewScreen({ item, profile, prefs, onBack, onSurvey }: {
+  item: TrackedJob; profile: Profile; prefs: Prefs; onBack: () => void; onSurvey?: () => void;
 }) {
   const [intro, setIntro] = useState('');
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -67,6 +68,7 @@ export default function InterviewScreen({ item, profile, prefs, onBack }: {
       setFeedback(f);
       prepare(f.say); prepare(questions[at + 1]?.say); // ready before they tap Hear or Next
       setBest((b) => ({ ...b, [at]: Math.max(b[at] ?? 0, f.score) }));
+      recordPractice(f.score);
       if (prefs.read_aloud) speakFeedback(f); // may stay silent on iPhones (no tap); the Hear button always works
     } catch (e) {
       setError(`Something went wrong. ${(e as Error).message}`);
@@ -206,6 +208,11 @@ export default function InterviewScreen({ item, profile, prefs, onBack }: {
             <Text style={styles.question} role="heading" aria-level={2}>Nice work. You finished the practice interview.</Text>
             <Text style={type.body}>You answered {scores.length} of {questions.length} questions. Your average score: {average} out of 5.</Text>
             <Text style={type.body}>Practice the questions you scored lowest on again, out loud, until they feel natural. Then try a real interview with confidence.</Text>
+            {onSurvey && (
+              <Pressable style={styles.primary} onPress={onSurvey} accessibilityRole="button">
+                <Text style={styles.primaryText}>Tell us how ForeSIGHT did (2 minutes)</Text>
+              </Pressable>
+            )}
             <Pressable style={styles.primary} onPress={restart} accessibilityRole="button" accessibilityLabel="Practice all questions again">
               <Text style={styles.primaryText}>Practice again</Text>
             </Pressable>

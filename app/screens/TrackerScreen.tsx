@@ -97,7 +97,9 @@ function Item({ t, tracker, onCoach }: { t: TrackedJob; tracker: ReturnType<type
   );
 }
 
-export default function TrackerScreen({ onBack, onCoach }: { onBack: () => void; onCoach: (t: TrackedJob, task: CoachTask) => void }) {
+export default function TrackerScreen({ onBack, onCoach, onSurvey, onUpdate }: {
+  onBack: () => void; onCoach: (t: TrackedJob, task: CoachTask) => void; onSurvey?: () => void; onUpdate?: () => void;
+}) {
   const tracker = useTracker();
   const dueCount = tracker.items.filter(isDue).length;
 
@@ -110,6 +112,18 @@ export default function TrackerScreen({ onBack, onCoach }: { onBack: () => void;
         </Pressable>
         <Text style={styles.title} role="heading" aria-level={1}>My applications</Text>
         <Text style={type.small}>Saved on this device only. {dueCount > 0 ? `${dueCount} follow-up${dueCount > 1 ? 's' : ''} due.` : ''}</Text>
+
+        {(onSurvey || onUpdate) && (
+          <View style={styles.feedback}>
+            <Text style={type.body}>Help us make ForeSIGHT better, and tell us how your search is going.</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              {onSurvey && <Pressable style={[styles.primary, { paddingHorizontal: space.md }]} onPress={onSurvey} accessibilityRole="button">
+                <Text style={styles.primaryText}>Take the 2-minute survey</Text></Pressable>}
+              {onUpdate && <Pressable style={[styles.outline, { paddingHorizontal: space.md }]} onPress={onUpdate} accessibilityRole="button">
+                <Text style={styles.outlineText}>Weekly job update</Text></Pressable>}
+            </View>
+          </View>
+        )}
 
         {!tracker.ready && <ActivityIndicator color={colors.blue} />}
         {tracker.ready && tracker.items.length === 0 && (
@@ -138,6 +152,9 @@ const styles = themed(() => ({
   backText: { fontSize: 18, color: colors.blue, fontWeight: '600' },
   title: { ...type.title, color: colors.red },
   stage: { ...type.heading, color: colors.blue, marginTop: space.sm },
+  feedback: { backgroundColor: colors.tint, borderRadius: radius, padding: space.md, gap: space.sm },
+  outline: { borderWidth: 2, borderColor: colors.blue, minHeight: 48, borderRadius: radius, alignItems: 'center', justifyContent: 'center' },
+  outlineText: { color: colors.blue, fontSize: 17, fontWeight: '700' },
   card: { borderWidth: 2, borderColor: colors.line, borderRadius: radius, padding: space.md, gap: space.sm },
   jobTitle: { fontSize: 19, fontWeight: '700', color: colors.ink },
   follow: { fontSize: 16, fontWeight: '700', color: colors.blue },
