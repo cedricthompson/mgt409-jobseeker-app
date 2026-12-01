@@ -24,7 +24,7 @@ export default function MatchFeedback({ facts, onClose }: { facts: SearchFacts; 
     setState('sending');
     try {
       const who = await getWho();
-      await post('/api/match-feedback', { name: who?.name, email: who?.email, cohort: who?.cohort, fit, wait, comment, facts: { ...facts, device: device() } });
+      await post('/api/match-feedback', { name: who?.name, email: who?.email, program: who?.cohort, fit, wait, comment, facts: { ...facts, device: device() } });
       setState('sent');
     } catch { setState('error'); }
   }

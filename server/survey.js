@@ -68,7 +68,12 @@ const email = (v) => { const e = text(v, 120)?.toLowerCase(); return e && /^[^\s
 const date = (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined);
 const today = () => new Date().toISOString().slice(0, 10);
 const weekOf = () => { const d = new Date(); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); }; // Monday
-const COHORTS = ["Certified Community Practitioner", "Certified Women's Healing Facilitator", "Other"];
+// Open to everyone, not only the pilot's cohorts.
+const PROGRAMS = ["Certified Community Practitioner", "Certified Women's Healing Facilitator", "Another Chart Academy program", "Not in a program / on my own"];
+const LIKED = ["Real jobs near me", "Seeing my chances of an interview and offer", "Why this score? explanations", "Finding my hidden skills",
+  "Practice interview with Marcus", "Resume and cover letter help", "Speaking instead of typing", "Jobs that use my lived experience", "It was fast", "Other"];
+const COACHES = ["Maya (getting started)", "Theo (hidden skills)", "Jordan (finding jobs)", "Priya (my chances)", "Marcus (applying and interview practice)", "Not sure"];
+const program = (b) => pick(b.program ?? b.cohort, PROGRAMS);
 const ONE_TO_FIVE = ["1", "2", "3", "4", "5"];
 
 function person(b) {
@@ -76,7 +81,7 @@ function person(b) {
   if (!name) throw Object.assign(new Error("Please add your name."), { status: 400 });
   const mail = email(b.email);
   if (b.email && !mail) throw Object.assign(new Error("That email doesn't look right. Please check it."), { status: 400 });
-  return { Name: name, Email: mail, Cohort: pick(b.cohort, COHORTS), "Session ID": text(b.session, 40) };
+  return { Name: name, Email: mail, Program: program(b), "Session ID": text(b.session, 40) };
 }
 
 export async function submitSurvey(b = {}) {
@@ -88,7 +93,9 @@ export async function submitSurvey(b = {}) {
     Submitted: today(),
     "Weekly check-ins OK": b.consent === true && !!email(b.email),
     "Usefulness (1-5)": pick(b.usefulness, ONE_TO_FIVE),
-    "Ease of use (1-5)": pick(b.ease, ONE_TO_FIVE),
+    "User-friendly (1-5)": pick(b.friendly ?? b.ease, ONE_TO_FIVE),
+    "Liked most": (Array.isArray(b.liked) ? [...new Set(b.liked.map(String))].filter((x) => LIKED.includes(x)) : []).join("; ") || undefined,
+    "Most helpful coach": pick(b.coach, COACHES),
     "Match speed": pick(b.speed, ["Fast", "About right", "Too slow"]),
     "Matches fit lived experience": pick(b.fit, ["Yes", "Some of them", "No"]),
     "Marcus practice helpful (1-5)": pick(b.marcus, [...ONE_TO_FIVE, "Didn't try"]),
@@ -151,7 +158,7 @@ export async function submitMatchFeedback(b = {}) {
   if (!surveyEnabled()) throw Object.assign(new Error("Feedback isn't connected yet."), { status: 503 });
   const f = b.facts || {};
   await addRows("feedback", [{
-    Name: text(b.name, 80) || "(not given)", Email: email(b.email), Cohort: pick(b.cohort, COHORTS), Date: today(),
+    Name: text(b.name, 80) || "(not given)", Email: email(b.email), Program: program(b), Date: today(),
     "Matches fit (1-5)": pick(b.fit, ONE_TO_FIVE), "Wait was": pick(b.wait, ["Fast", "About right", "Too slow"]),
     Comment: text(b.comment, 1000),
     "Seconds to matches": num(f.seconds, 3600), "Matches shown": num(f.shown, 500), "Top match": text(f.top_match, 200),

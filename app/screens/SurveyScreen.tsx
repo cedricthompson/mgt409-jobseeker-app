@@ -9,7 +9,11 @@ import { getWho, setWho, surveyFacts } from '../facts';
 import { colors, radius, space, type, themed } from '../theme';
 import Brand from '../components/Brand';
 
-const COHORTS = ["Certified Community Practitioner", "Certified Women's Healing Facilitator", 'Other'];
+// For everyone who uses ForeSIGHT, not only the pilot's cohorts.
+export const PROGRAMS = ["Certified Community Practitioner", "Certified Women's Healing Facilitator", 'Another Chart Academy program', 'Not in a program / on my own'];
+const LIKED = ['Real jobs near me', 'Seeing my chances of an interview and offer', 'Why this score? explanations', 'Finding my hidden skills',
+  'Practice interview with Marcus', 'Resume and cover letter help', 'Speaking instead of typing', 'Jobs that use my lived experience', 'It was fast', 'Other'];
+const COACHES = ['Maya (getting started)', 'Theo (hidden skills)', 'Jordan (finding jobs)', 'Priya (my chances)', 'Marcus (applying and interview practice)', 'Not sure'];
 
 function Choice({ label, options, value, onChange, labels }: {
   label: string; options: string[]; value?: string; onChange: (v: string) => void; labels?: Record<string, string>;
@@ -22,6 +26,24 @@ function Choice({ label, options, value, onChange, labels }: {
           <Pressable key={o} onPress={() => onChange(o)} accessibilityRole="radio" accessibilityState={{ checked: value === o }}
             accessibilityLabel={labels?.[o] ?? o} style={[styles.chip, value === o && styles.chipOn]}>
             <Text style={[styles.chipText, value === o && { color: colors.onAccent }]}>{labels?.[o] ?? o}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+// Pick all that apply.
+function Choices({ label, options, values, onChange }: { label: string; options: string[]; values: string[]; onChange: (v: string[]) => void }) {
+  const toggle = (o: string) => onChange(values.includes(o) ? values.filter((x) => x !== o) : [...values, o]);
+  return (
+    <View style={{ gap: space.sm }} accessibilityLabel={label}>
+      <Text style={styles.q}>{label}</Text>
+      <View style={styles.row}>
+        {options.map((o) => (
+          <Pressable key={o} onPress={() => toggle(o)} accessibilityRole="checkbox" accessibilityState={{ checked: values.includes(o) }}
+            accessibilityLabel={o} style={[styles.chip, values.includes(o) && styles.chipOn]}>
+            <Text style={[styles.chipText, values.includes(o) && { color: colors.onAccent }]}>{values.includes(o) ? '✓ ' : ''}{o}</Text>
           </Pressable>
         ))}
       </View>
@@ -65,6 +87,7 @@ export function SurveyScreen({ onBack }: { onBack: () => void }) {
   const who = useWho();
   const tracker = useTracker();
   const [a, setA] = useState<Record<string, string>>({});
+  const [liked, setLiked] = useState<string[]>([]);
   const [consent, setConsent] = useState(true);
   const [helpful, setHelpful] = useState('');
   const [fix, setFix] = useState('');
@@ -79,7 +102,7 @@ export function SurveyScreen({ onBack }: { onBack: () => void }) {
     setBusy(true);
     try {
       const facts = await surveyFacts(tracker.items);
-      await post('/api/survey', { name: who.name, email: who.email, cohort: who.cohort, consent, ...a, helpful, fix, facts });
+      await post('/api/survey', { name: who.name, email: who.email, program: who.cohort, consent, ...a, liked, helpful, fix, facts });
       await setWho({ name: who.name.trim(), email: who.email.trim(), cohort: who.cohort || '', consent });
       setSent(true);
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
@@ -100,11 +123,13 @@ export function SurveyScreen({ onBack }: { onBack: () => void }) {
             <Text style={type.small}>About 2 minutes. Your answers go to The Chart Academy team only.</Text>
             <Field label="Your name" value={who.name} onChange={who.setName} />
             <Field label="Your email (for the weekly check-in)" value={who.email} onChange={who.setEmail} keyboard="email-address" />
-            <Choice label="Your cohort" options={COHORTS} value={who.cohort} onChange={who.setCohort} />
+            <Choice label="Which program are you in?" options={PROGRAMS} value={who.cohort} onChange={who.setCohort} />
             <Choice label="How useful was ForeSIGHT for your job search?" options={['1', '2', '3', '4', '5']} value={a.usefulness} onChange={set('usefulness')}
               labels={{ 1: '1 Not useful', 5: '5 Very useful' }} />
-            <Choice label="How easy was it to use?" options={['1', '2', '3', '4', '5']} value={a.ease} onChange={set('ease')}
-              labels={{ 1: '1 Very hard', 5: '5 Very easy' }} />
+            <Choice label="How user-friendly was ForeSIGHT?" options={['1', '2', '3', '4', '5']} value={a.friendly} onChange={set('friendly')}
+              labels={{ 1: '1 Hard to use', 5: '5 Very easy' }} />
+            <Choices label="What did you like most? (pick all that apply)" options={LIKED} values={liked} onChange={setLiked} />
+            <Choice label="Which coach helped you the most?" options={COACHES} value={a.coach} onChange={set('coach')} />
             <Choice label="How quickly did you get your job matches?" options={['Fast', 'About right', 'Too slow']} value={a.speed} onChange={set('speed')} />
             <Choice label="Did your matches include jobs that use your lived experience?" options={['Yes', 'Some of them', 'No']} value={a.fit} onChange={set('fit')} />
             <Choice label="How helpful was practicing the interview with Marcus?" options={['1', '2', '3', '4', '5', "Didn't try"]} value={a.marcus} onChange={set('marcus')}
@@ -161,7 +186,7 @@ export function UpdateScreen({ onBack }: { onBack: () => void }) {
     setBusy(true);
     try {
       await post('/api/job-update', {
-        name: who.name, email: who.email, cohort: who.cohort, jobs_applied: applied, marcus, comments,
+        name: who.name, email: who.email, program: who.cohort, jobs_applied: applied, marcus, comments,
         events: events.map(({ job, pay, ...e }) => ({ ...e, pay: pay ? Number(pay.replace(/[$,]/g, '')) : undefined })),
       });
       const prev = await getWho();
@@ -184,7 +209,7 @@ export function UpdateScreen({ onBack }: { onBack: () => void }) {
             <Text style={type.small}>One minute. It helps The Chart Academy support you and improve ForeSIGHT.</Text>
             <Field label="Your name" value={who.name} onChange={who.setName} />
             <Field label="Your email" value={who.email} onChange={who.setEmail} keyboard="email-address" />
-            <Choice label="Your cohort" options={COHORTS} value={who.cohort} onChange={who.setCohort} />
+            <Choice label="Which program are you in?" options={PROGRAMS} value={who.cohort} onChange={who.setCohort} />
             <Field label="How many jobs did you apply for this week?" value={applied} onChange={setApplied} keyboard="numeric" placeholder="0" />
 
             <Text style={styles.q}>Did you have any of these this week? Add one for each.</Text>
