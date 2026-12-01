@@ -10,7 +10,7 @@ import { colors, radius, space, type, themed } from '../theme';
 import Brand from '../components/Brand';
 
 // For everyone who uses ForeSIGHT, not only the pilot's cohorts.
-export const PROGRAMS = ["Certified Community Practitioner", "Certified Women's Healing Facilitator", 'Another Chart Academy program', 'Not in a program / on my own'];
+export const PROGRAMS = ["Certified Community Practitioner", "Certified Women's Healing Facilitator", 'Security+', 'CompTIA A+', 'Custodial', 'Not in a program'];
 const LIKED = ['Real jobs near me', 'Seeing my chances of an interview and offer', 'Why this score? explanations', 'Finding my hidden skills',
   'Practice interview with Marcus', 'Resume and cover letter help', 'Speaking instead of typing', 'Jobs that use my lived experience', 'It was fast', 'Other'];
 const COACHES = ['Maya (getting started)', 'Theo (hidden skills)', 'Jordan (finding jobs)', 'Priya (my chances)', 'Marcus (applying and interview practice)', 'Not sure'];
@@ -33,20 +33,30 @@ function Choice({ label, options, value, onChange, labels }: {
   );
 }
 
-// Pick all that apply.
-function Choices({ label, options, values, onChange }: { label: string; options: string[]; values: string[]; onChange: (v: string[]) => void }) {
+// Rank in order of priority: the first tap is #1, the next #2, and so on. Tapping a ranked item removes it.
+function Ranking({ label, hint, options, values, onChange }: { label: string; hint: string; options: string[]; values: string[]; onChange: (v: string[]) => void }) {
   const toggle = (o: string) => onChange(values.includes(o) ? values.filter((x) => x !== o) : [...values, o]);
   return (
     <View style={{ gap: space.sm }} accessibilityLabel={label}>
       <Text style={styles.q}>{label}</Text>
+      <Text style={type.small}>{hint}</Text>
       <View style={styles.row}>
-        {options.map((o) => (
-          <Pressable key={o} onPress={() => toggle(o)} accessibilityRole="checkbox" accessibilityState={{ checked: values.includes(o) }}
-            accessibilityLabel={o} style={[styles.chip, values.includes(o) && styles.chipOn]}>
-            <Text style={[styles.chipText, values.includes(o) && { color: colors.onAccent }]}>{values.includes(o) ? '✓ ' : ''}{o}</Text>
-          </Pressable>
-        ))}
+        {options.map((o) => {
+          const rank = values.indexOf(o) + 1;
+          return (
+            <Pressable key={o} onPress={() => toggle(o)} accessibilityRole="button" accessibilityState={{ selected: rank > 0 }}
+              accessibilityLabel={rank ? `${o}, ranked number ${rank}. Tap to remove.` : `${o}. Tap to rank it number ${values.length + 1}.`}
+              style={[styles.chip, rank > 0 && styles.chipOn]}>
+              <Text style={[styles.chipText, rank > 0 && { color: colors.onAccent }]}>{rank ? `${rank}. ` : ''}{o}</Text>
+            </Pressable>
+          );
+        })}
       </View>
+      {values.length > 1 && (
+        <Pressable onPress={() => onChange([])} accessibilityRole="button" style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}>
+          <Text style={styles.backText}>Start over</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -128,8 +138,9 @@ export function SurveyScreen({ onBack }: { onBack: () => void }) {
               labels={{ 1: '1 Not useful', 5: '5 Very useful' }} />
             <Choice label="How user-friendly was ForeSIGHT?" options={['1', '2', '3', '4', '5']} value={a.friendly} onChange={set('friendly')}
               labels={{ 1: '1 Hard to use', 5: '5 Very easy' }} />
-            <Choices label="What did you like most? (pick all that apply)" options={LIKED} values={liked} onChange={setLiked} />
-            <Choice label="Which coach helped you the most?" options={COACHES} value={a.coach} onChange={set('coach')} />
+            <Ranking label="What did you like most? Put them in order." hint="Tap your favorite first (#1), then your next favorite (#2), and so on. Pick as many as you like."
+              options={LIKED} values={liked} onChange={setLiked} />
+            <Choice label="Which coach was of most support in your search?" options={COACHES} value={a.coach} onChange={set('coach')} />
             <Choice label="How quickly did you get your job matches?" options={['Fast', 'About right', 'Too slow']} value={a.speed} onChange={set('speed')} />
             <Choice label="Did your matches include jobs that use your lived experience?" options={['Yes', 'Some of them', 'No']} value={a.fit} onChange={set('fit')} />
             <Choice label="How helpful was practicing the interview with Marcus?" options={['1', '2', '3', '4', '5', "Didn't try"]} value={a.marcus} onChange={set('marcus')}

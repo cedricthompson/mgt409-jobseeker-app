@@ -69,7 +69,7 @@ const date = (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v 
 const today = () => new Date().toISOString().slice(0, 10);
 const weekOf = () => { const d = new Date(); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); }; // Monday
 // Open to everyone, not only the pilot's cohorts.
-const PROGRAMS = ["Certified Community Practitioner", "Certified Women's Healing Facilitator", "Another Chart Academy program", "Not in a program / on my own"];
+const PROGRAMS = ["Certified Community Practitioner", "Certified Women's Healing Facilitator", "Security+", "CompTIA A+", "Custodial", "Not in a program"];
 const LIKED = ["Real jobs near me", "Seeing my chances of an interview and offer", "Why this score? explanations", "Finding my hidden skills",
   "Practice interview with Marcus", "Resume and cover letter help", "Speaking instead of typing", "Jobs that use my lived experience", "It was fast", "Other"];
 const COACHES = ["Maya (getting started)", "Theo (hidden skills)", "Jordan (finding jobs)", "Priya (my chances)", "Marcus (applying and interview practice)", "Not sure"];
@@ -94,8 +94,12 @@ export async function submitSurvey(b = {}) {
     "Weekly check-ins OK": b.consent === true && !!email(b.email),
     "Usefulness (1-5)": pick(b.usefulness, ONE_TO_FIVE),
     "User-friendly (1-5)": pick(b.friendly ?? b.ease, ONE_TO_FIVE),
-    "Liked most": (Array.isArray(b.liked) ? [...new Set(b.liked.map(String))].filter((x) => LIKED.includes(x)) : []).join("; ") || undefined,
-    "Most helpful coach": pick(b.coach, COACHES),
+    // What they liked most, in their order of priority ("1. ...; 2. ..."), and their #1 on its own for easy counting.
+    ...(() => {
+      const ranked = Array.isArray(b.liked) ? [...new Set(b.liked.map(String))].filter((x) => LIKED.includes(x)) : [];
+      return { "Liked most (ranked)": ranked.map((x, i) => `${i + 1}. ${x}`).join("; ") || undefined, "Top pick": ranked[0] };
+    })(),
+    "Coach of most support": pick(b.coach, COACHES),
     "Match speed": pick(b.speed, ["Fast", "About right", "Too slow"]),
     "Matches fit lived experience": pick(b.fit, ["Yes", "Some of them", "No"]),
     "Marcus practice helpful (1-5)": pick(b.marcus, [...ONE_TO_FIVE, "Didn't try"]),
