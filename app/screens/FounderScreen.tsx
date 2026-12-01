@@ -82,12 +82,17 @@ export default function FounderScreen({ prefs, profile, onProfile, onBack, onPit
 
   const hasProfile = Object.values(profile || {}).some((v) => v && (!Array.isArray(v) || v.length));
   const doneIds = Object.keys(done).filter((k) => done[k]);
+  // The launch path runs in order, like the job search: Maya first, and each step opens only once the one before it is done.
+  const ORDER: Pane[] = ['maya', 'theo', 'nia', 'jordan', 'priya', 'marcus'];
+  const finished: Record<string, boolean> = { maya: hasProfile, theo: theoDone, nia: !!list, jordan: !!similar, priya: !!ready, marcus: Object.keys(docs).length > 0 };
+  const isOpen = (v: Pane) => { const at = ORDER.indexOf(v === 'plan' ? 'nia' : v); return at <= 0 || ORDER.slice(0, at).every((k) => finished[k]); };
+  const pane: Pane = view !== 'hub' && isOpen(view) ? view : 'hub'; // a locked step always shows the launch path instead
 
   async function tellMaya() {
     const text = about.trim();
     if (!text) return;
     const r = await run('Maya is reading…', () => post<{ profile: Profile }>('/api/import', { kind: 'text', data: text, prefs }));
-    if (r) { onProfile({ ...profile, ...r.profile }); setAbout(''); go('hub'); }
+    if (r) { onProfile({ ...profile, ...r.profile }); setAbout(''); setView('theo'); } // next step: Theo
   }
   async function findSimilar() {
     const r = await run('Jordan is looking for organizations…', () => post<Similar>('/api/founder', { action: 'similar', plan, prefs }));
@@ -119,7 +124,7 @@ export default function FounderScreen({ prefs, profile, onProfile, onBack, onPit
   );
 
   // ---------- 1. Maya ----------
-  if (view === 'maya') return (
+  if (pane === 'maya') return (
     <Page>
       <Back />
       <Coach coach="intake" name="Maya" role="Intake Specialist" />
@@ -138,7 +143,7 @@ export default function FounderScreen({ prefs, profile, onProfile, onBack, onPit
   );
 
   // ---------- 2. Theo and 3. Nia: chats ----------
-  if (view === 'theo') return (
+  if (pane === 'theo') return (
     <ChatPage coach="gap" name="Theo" role="Hidden Skills Finder" title="Your strengths as a founder" messages={theoMsgs} prefs={prefs} onBack={() => go('hub')}
       done={theoDone} doneLabel="Next: shape your plan with Nia ›" onDone={() => go('nia')}
       onSend={async (next) => {
@@ -148,7 +153,7 @@ export default function FounderScreen({ prefs, profile, onProfile, onBack, onPit
         save({ theoMsgs: msgs, plan: r.plan, theoDone: r.done || theoDone });
       }} />
   );
-  if (view === 'nia') return (
+  if (pane === 'nia') return (
     <ChatPage coach="founder" name="Nia" role="Launch Coach" title="Shape your plan" messages={niaMsgs} prefs={prefs} onBack={() => go('hub')}
       done={!!list} doneLabel="See my DC launch plan ›" onDone={() => go('plan')}
       onSend={async (next) => {
@@ -161,7 +166,7 @@ export default function FounderScreen({ prefs, profile, onProfile, onBack, onPit
   );
 
   // ---------- Nia's DC launch plan ----------
-  if (view === 'plan' && list) {
+  if (pane === 'plan' && list) {
     const s = list.structure;
     const finished = list.steps.filter((x) => done[x.id]).length;
     return (
@@ -243,7 +248,7 @@ export default function FounderScreen({ prefs, profile, onProfile, onBack, onPit
   }
 
   // ---------- 4. Jordan ----------
-  if (view === 'jordan') return (
+  if (pane === 'jordan') return (
     <Page>
       <Back />
       <Coach coach="matcher" name="Jordan" role="Matcher" />
@@ -269,12 +274,12 @@ export default function FounderScreen({ prefs, profile, onProfile, onBack, onPit
       <Pressable style={[styles.primary, (!plan.idea || !!busy) && styles.off]} onPress={findSimilar} disabled={!plan.idea || !!busy} accessibilityRole="button">
         <Text style={styles.primaryText}>{similar ? 'Search again' : 'Find organizations'}</Text>
       </Pressable>
-      {similar?.orgs.length ? <Pressable style={styles.secondary} onPress={() => go('priya')} accessibilityRole="button"><Text style={styles.secondaryText}>Next: check your readiness with Priya ›</Text></Pressable> : null}
+      {similar ? <Pressable style={styles.secondary} onPress={() => go('priya')} accessibilityRole="button"><Text style={styles.secondaryText}>Next: check your readiness with Priya ›</Text></Pressable> : null}
     </Page>
   );
 
   // ---------- 5. Priya ----------
-  if (view === 'priya') return (
+  if (pane === 'priya') return (
     <Page>
       <Back />
       <Coach coach="scorecard" name="Priya" role="Predictability Scorer" />
@@ -311,7 +316,7 @@ export default function FounderScreen({ prefs, profile, onProfile, onBack, onPit
   );
 
   // ---------- 6. Marcus ----------
-  if (view === 'marcus') return (
+  if (pane === 'marcus') return (
     <Page>
       <Back />
       <Coach coach="coach" name="Marcus" role="Application Coach" />
@@ -344,7 +349,7 @@ export default function FounderScreen({ prefs, profile, onProfile, onBack, onPit
     { key: 'maya', coach: 'intake', name: 'Maya', title: 'Tell us about you', doneNow: hasProfile, status: hasProfile ? 'Profile ready' : 'Your work and life experience' },
     { key: 'theo', coach: 'gap', name: 'Theo', title: 'Find your strengths as a founder', doneNow: theoDone, status: plan.strengths?.length ? `${plan.strengths.length} strengths found` : 'Lived experience counts' },
     { key: list ? 'plan' : 'nia', coach: 'founder', name: 'Nia', title: 'Shape your plan and DC checklist', doneNow: !!list, status: list?.structure ? `Start as: ${list.structure.name}` : 'How to start, step by step' },
-    { key: 'jordan', coach: 'matcher', name: 'Jordan', title: 'Find organizations doing similar work', doneNow: !!similar?.orgs.length, status: similar?.orgs.length ? `${similar.orgs.length} organizations found` : 'Partners, sponsors, customers' },
+    { key: 'jordan', coach: 'matcher', name: 'Jordan', title: 'Find organizations doing similar work', doneNow: !!similar, status: similar?.orgs.length ? `${similar.orgs.length} organizations found` : 'Partners, sponsors, customers' },
     { key: 'priya', coach: 'scorecard', name: 'Priya', title: 'Check your launch readiness', doneNow: !!ready, status: ready ? `${ready.overall}/100 · ${ready.band}` : 'Your Launch Readiness Score' },
     { key: 'marcus', coach: 'coach', name: 'Marcus', title: 'Pitch and paperwork', doneNow: Object.keys(docs).length > 0, status: 'Practice your pitch, one-pager, bio' },
   ];
@@ -353,21 +358,25 @@ export default function FounderScreen({ prefs, profile, onProfile, onBack, onPit
     <Page>
       <Pressable onPress={onBack} accessibilityRole="button" style={styles.back}><Text style={styles.backText}>‹ Home</Text></Pressable>
       <Text style={styles.title} role="heading" aria-level={1}>Start your own business or nonprofit</Text>
-      <Text style={type.body}>Your launch path, with the same coaching team. Go in order or jump to any step. Your progress is saved on this device.</Text>
+      <Text style={type.body}>Your launch path, with the same coaching team you'd meet in the job search. Start with Maya and go step by step: each step opens when the one before it is done. Your progress is saved on this device.</Text>
       {plan.idea ? <View style={styles.card}><Text style={styles.kicker}>Your idea</Text><Text style={type.body}>{plan.name_idea ? `${plan.name_idea}: ` : ''}{plan.idea}</Text></View> : null}
-      {steps.map((x, i) => (
-        <Pressable key={x.name} onPress={() => go(x.key)} accessibilityRole="button"
-          accessibilityLabel={`Step ${i + 1}, ${x.name}: ${x.title}. ${x.doneNow ? 'Done.' : ''} ${x.status}`}
-          style={({ pressed }) => [styles.pathStep, x.key === nextUp && styles.pathNext, pressed && { opacity: 0.85 }]}>
+      {steps.map((x, i) => {
+        const locked = !isOpen(x.key);
+        return (
+        <Pressable key={x.name} onPress={() => go(x.key)} disabled={locked} accessibilityRole="button" accessibilityState={{ disabled: locked }}
+          accessibilityLabel={`Step ${i + 1}, ${x.name}: ${x.title}. ${locked ? `Locked until step ${i} is done.` : x.doneNow ? 'Done.' : ''} ${locked ? '' : x.status}`}
+          style={({ pressed }) => [styles.pathStep, x.key === nextUp && styles.pathNext, locked && styles.locked, pressed && !locked && { opacity: 0.85 }]}>
           <Avatar coach={x.coach} size={48} />
           <View style={{ flex: 1, minWidth: 160 }}>
             <Text style={type.small}>Step {i + 1} · {x.name}</Text>
             <Text style={styles.stepTitle}>{x.title}</Text>
-            <Text style={[type.small, x.doneNow && { color: colors.green, fontWeight: '700' }]}>{x.doneNow ? '✓ ' : ''}{x.status}</Text>
+            <Text style={[type.small, x.doneNow && { color: colors.green, fontWeight: '700' }]}>
+              {locked ? `🔒 Finish step ${i} first` : `${x.doneNow ? '✓ ' : ''}${x.status}`}</Text>
           </View>
-          <Text style={styles.go} accessibilityElementsHidden importantForAccessibility="no">{x.key === nextUp ? 'Start ›' : '›'}</Text>
+          {!locked && <Text style={styles.go} accessibilityElementsHidden importantForAccessibility="no">{x.key === nextUp ? 'Start ›' : '›'}</Text>}
         </Pressable>
-      ))}
+        );
+      })}
       <Text style={type.small}>The coaches are AI assistants. They give general information, not legal, tax or financial advice.</Text>
       {(plan.idea || hasProfile) && <Pressable onPress={startOver} accessibilityRole="button" style={styles.back}><Text style={styles.backText}>Start a new plan</Text></Pressable>}
     </Page>
@@ -461,6 +470,7 @@ const styles = themed(() => ({
   card: { borderWidth: 2, borderColor: colors.line, borderRadius: radius, padding: space.lg, gap: space.sm, backgroundColor: colors.surface },
   pathStep: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md, borderWidth: 2, borderColor: colors.line, borderRadius: radius, padding: space.md, backgroundColor: colors.surface },
   pathNext: { borderColor: colors.teal, borderWidth: 3, backgroundColor: `${colors.teal}10` },
+  locked: { opacity: 0.5 },
   go: { fontSize: 18, fontWeight: '700', color: colors.teal },
   area: { backgroundColor: colors.tint, borderRadius: radius, padding: space.md, gap: 6 },
   bar: { height: 12, borderRadius: 6, backgroundColor: colors.line, overflow: 'hidden' },
