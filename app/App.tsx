@@ -158,7 +158,7 @@ export default function App() {
       {screen === 'coach' && coachFor && coachFor.task === 'interview_practice' && (
         <InterviewScreen item={coachFor.item} profile={profile} prefs={prefs} onBack={() => setScreenState('tracker')} onSurvey={() => setScreen('survey')} />
       )}
-      {screen === 'founder' && <FounderScreen prefs={prefs} onBack={() => setScreen('welcome')} onPitch={(p) => { setPitchFor(p); setScreen('pitch'); }} />}
+      {screen === 'founder' && <FounderScreen prefs={prefs} profile={profile} onProfile={setProfile} onBack={() => setScreen('welcome')} onPitch={(p) => { setPitchFor(p); setScreen('pitch'); }} />}
       {screen === 'pitch' && pitchFor && (
         <InterviewScreen mode="pitch" backLabel="My launch plan" profile={profile} prefs={prefs} onBack={() => setScreenState('founder')} onSurvey={() => setScreen('survey')}
           item={{ id: 'pitch', stage: 'Saved', notes: '', savedAt: '', history: [],
