@@ -49,6 +49,22 @@ function toClaudePart(p) {
 }
 // "none" (the matcher's quick pick) and "low" both map to Claude's lowest effort; Opus 5.5 always thinks a little.
 const CLAUDE_EFFORT = { none: "low", minimal: "low", low: "low", medium: "medium", high: "high" };
+// The first complete {...} in a reply. Claude sometimes adds a note or a second object after the JSON, which made
+// JSON.parse fail ("Unexpected non-whitespace character after JSON"); braces inside strings are skipped.
+export function firstJsonObject(text) {
+  const start = text.indexOf("{");
+  if (start < 0) return text;
+  let depth = 0, inString = false, escaped = false;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (inString) { if (escaped) escaped = false; else if (c === "\\") escaped = true; else if (c === '"') inString = false; continue; }
+    if (c === '"') inString = true;
+    else if (c === "{") depth++;
+    else if (c === "}" && --depth === 0) return text.slice(start, i + 1);
+  }
+  return text.slice(start);
+}
+
 async function callClaude(body) {
   const system = [];
   const messages = [];
@@ -78,10 +94,7 @@ async function callClaude(body) {
   }
   if (msg.stop_reason === "refusal") return { ok: false, status: 400, text: async () => "content_filter: the request was declined" };
   let text = msg.content.filter((b) => b.type === "text").map((b) => b.text).join("").trim();
-  if (body.response_format?.type === "json_object") {
-    const a = text.indexOf("{"), b = text.lastIndexOf("}");
-    if (a >= 0 && b > a) text = text.slice(a, b + 1);
-  }
+  if (body.response_format?.type === "json_object") text = firstJsonObject(text);
   const u = msg.usage || {};
   const usage = {
     prompt_tokens: (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0),
