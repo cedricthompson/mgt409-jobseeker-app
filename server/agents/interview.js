@@ -34,19 +34,34 @@ Reply ONLY with JSON: {"score": 1-5 (5 = ready for a real interview), "star": {"
 "went_well": [string] (1-2 items), "try_next": [string] (1-2 items), "stronger_answer": string (a sample answer of 60-110 words in the applicant's
 own voice, using only their real background and placeholders in square brackets for unknown details), "encouragement": string (one sentence)}`;
 
+// Pitch practice (from Nia's launch plan): the same loop, but Marcus plays a funder, partner or first customer, and answers
+// are coached on Problem, People, Plan, Proof. The four checks reuse the STAR fields so the app's screen stays the same.
+const START_PITCH = `This is pitch practice, not a job interview. The <job> block describes the applicant's own business or nonprofit idea.
+Write 5 questions a funder, partner organization, or first customer would really ask, in this order:
+1. "Tell me about your idea in a minute." 2. What problem it solves and for whom. 3. Why you are the right person (their experience,
+including lived experience framed as a strength). 4. How it will work and be paid for. 5. What you need to get started, and what success
+looks like in a year.
+Reply ONLY with JSON: {"intro": string (2 short sentences, 30 words at most: you're practicing their pitch and they can try each answer again), "questions": [{"question": string, "tip": string}]}`;
+const FEEDBACK_PITCH = `Coach the applicant's pitch answer on four things: Problem (the need is clear), People (who they serve is specific),
+Plan (how it works and is paid for), Proof (why them, early results, or evidence). Be honest and kind. Short sentences.
+Reply ONLY with JSON: {"score": 1-5 (5 = ready to pitch a real funder or customer), "star": {"situation": boolean (Problem clear), "task": boolean
+(People specific), "action": boolean (Plan clear), "result": boolean (Proof given)}, "went_well": [string] (1-2), "try_next": [string] (1-2),
+"stronger_answer": string (60-110 words in their own voice, only their real facts, placeholders in square brackets), "encouragement": string}`;
+
 const jobInfo = (job = {}) => ({ title: job.title, company: job.company, city: job.city, summary: job.summary, skills: job.skills,
   required_certs: job.required_certs });
 
-export async function interview({ action, profile = {}, job = {}, question, answer, session, prefs }) {
+export async function interview({ action, mode, profile = {}, job = {}, question, answer, session, prefs }) {
+  const pitch = mode === "pitch";
   const applicant = dataBlock("applicant_profile", jobFacts(profile));
   const theJob = dataBlock("job", jobInfo(job));
   if (action === "start") {
     const { text } = await chat(
       [
-        { role: "system", content: `${SYSTEM}\n${accessibility(prefs)}\n${START}` },
+        { role: "system", content: `${SYSTEM}\n${accessibility(prefs)}\n${pitch ? START_PITCH : START}` },
         { role: "user", content: `${applicant}\n${theJob}` },
       ],
-      { json: true, agent: "interview:start", session }
+      { json: true, agent: pitch ? "pitch:start" : "interview:start", session }
     );
     const out = JSON.parse(text);
     const intro = String(out.intro || "");
@@ -60,10 +75,10 @@ export async function interview({ action, profile = {}, job = {}, question, answ
     if (!said) throw Object.assign(new Error("Please say or type an answer first."), { status: 400 });
     const { text } = await chat(
       [
-        { role: "system", content: `${SYSTEM}\n${accessibility(prefs)}\n${FEEDBACK}` },
+        { role: "system", content: `${SYSTEM}\n${accessibility(prefs)}\n${pitch ? FEEDBACK_PITCH : FEEDBACK}` },
         { role: "user", content: `${applicant}\n${theJob}\nQuestion: ${String(question || "").slice(0, 500)}\n${dataBlock("answer", said)}` },
       ],
-      { json: true, agent: "interview:feedback", session, useCache: false }
+      { json: true, agent: pitch ? "pitch:feedback" : "interview:feedback", session, useCache: false }
     );
     const out = JSON.parse(text);
     const score = Math.max(1, Math.min(5, Math.round(Number(out.score) || 1)));

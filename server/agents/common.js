@@ -13,7 +13,7 @@ const section = (name) => {
   return m[1].trim().replaceAll("{{CANARY}}", HONEY.canary);
 };
 export const SAFETY = section("Shared rules");
-const COACH_RULES = { maya: section("Maya"), theo: section("Theo"), jordan: section("Jordan"), priya: section("Priya"), marcus: section("Marcus") };
+const COACH_RULES = { maya: section("Maya"), theo: section("Theo"), jordan: section("Jordan"), priya: section("Priya"), marcus: section("Marcus"), nia: section("Nia") };
 export const rulesFor = (coach) => `${SAFETY}\n${COACH_RULES[coach] || ""}`;
 
 // Design: anything the browser sends (the profile, a match summary, a job posting) is untrusted. It goes to the model in

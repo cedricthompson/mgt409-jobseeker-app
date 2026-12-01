@@ -20,10 +20,14 @@ type Feedback = {
   went_well: string[]; try_next: string[]; stronger_answer: string; encouragement: string; say?: Say;
 };
 const STAR: [keyof Feedback['star'], string][] = [['situation', 'Situation'], ['task', 'Task'], ['action', 'Action'], ['result', 'Result']];
+// Pitch practice (from Nia's launch plan) checks Problem, People, Plan, Proof in the same four places.
+const PITCH: [keyof Feedback['star'], string][] = [['situation', 'Problem'], ['task', 'People'], ['action', 'Plan'], ['result', 'Proof']];
 
-export default function InterviewScreen({ item, profile, prefs, onBack, onSurvey }: {
-  item: TrackedJob; profile: Profile; prefs: Prefs; onBack: () => void; onSurvey?: () => void;
+export default function InterviewScreen({ item, profile, prefs, onBack, onSurvey, mode, backLabel = 'My applications' }: {
+  item: TrackedJob; profile: Profile; prefs: Prefs; onBack: () => void; onSurvey?: () => void; mode?: 'pitch'; backLabel?: string;
 }) {
+  const pitch = mode === 'pitch';
+  const CHECKS = pitch ? PITCH : STAR;
   const [intro, setIntro] = useState('');
   const [questions, setQuestions] = useState<Question[]>([]);
   const [at, setAt] = useState(0);
@@ -44,7 +48,7 @@ export default function InterviewScreen({ item, profile, prefs, onBack, onSurvey
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    post<{ intro: string; questions: Question[] }>('/api/interview', { action: 'start', profile, prefs, job })
+    post<{ intro: string; questions: Question[] }>('/api/interview', { action: 'start', mode, profile, prefs, job })
       .then((r) => {
         // Not read aloud yet: iPhones only allow speech that starts from a tap, so the applicant taps Start.
         setIntro(r.intro); setQuestions(r.questions);
@@ -64,7 +68,7 @@ export default function InterviewScreen({ item, profile, prefs, onBack, onSurvey
     setMicKey((k) => k + 1); // stops listening
     setLoading(true); setError('');
     try {
-      const f = await post<Feedback>('/api/interview', { action: 'feedback', profile, prefs, job, question: q.question, answer: draft.trim() });
+      const f = await post<Feedback>('/api/interview', { action: 'feedback', mode, profile, prefs, job, question: q.question, answer: draft.trim() });
       setFeedback(f);
       prepare(f.say); prepare(questions[at + 1]?.say); // ready before they tap Hear or Next
       setBest((b) => ({ ...b, [at]: Math.max(b[at] ?? 0, f.score) }));
@@ -93,10 +97,10 @@ export default function InterviewScreen({ item, profile, prefs, onBack, onSurvey
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Brand />
-        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to my applications" style={styles.back}>
-          <Text style={styles.backText}>‹ My applications</Text>
+        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={`Back to ${backLabel.toLowerCase()}`} style={styles.back}>
+          <Text style={styles.backText}>‹ {backLabel}</Text>
         </Pressable>
-        <Text style={styles.title} role="heading" aria-level={1}>Practice interview</Text>
+        <Text style={styles.title} role="heading" aria-level={1}>{pitch ? 'Practice your pitch' : 'Practice interview'}</Text>
         <Text style={type.small}>{job.title}{job.company ? ` at ${job.company}` : ''}</Text>
 
         <View style={styles.coachRow}>
@@ -114,7 +118,7 @@ export default function InterviewScreen({ item, profile, prefs, onBack, onSurvey
 
         {!begun && questions.length > 0 && (
           <View style={styles.card}>
-            <Text style={type.body}>Marcus will ask {questions.length} questions out loud. Answer the way you would in a real interview: tap
+            <Text style={type.body}>Marcus will ask {questions.length} questions out loud. Answer the way you would in a real {pitch ? 'pitch' : 'interview'}: tap
               <Text style={{ fontWeight: '700' }}> Speak</Text>, talk, then tap <Text style={{ fontWeight: '700' }}>Stop</Text>. You choose what to share about your own story.</Text>
             <Pressable style={styles.primary} onPress={begin} accessibilityRole="button" accessibilityLabel="Start the interview">
               <Text style={styles.primaryText}>▶ Start the interview</Text>
@@ -170,8 +174,8 @@ export default function InterviewScreen({ item, profile, prefs, onBack, onSurvey
                 <Pressable onPress={() => speakFeedback(feedback)} accessibilityRole="button" accessibilityLabel="Hear Marcus's feedback" style={styles.secondary}>
                   <Text style={styles.secondaryText}>🔊 Hear Marcus's feedback</Text>
                 </Pressable>
-                <View style={styles.starRow} accessibilityLabel={`STAR check: ${STAR.map(([k, l]) => `${l} ${feedback.star[k] ? 'yes' : 'missing'}`).join(', ')}`}>
-                  {STAR.map(([k, l]) => (
+                <View style={styles.starRow} accessibilityLabel={`${pitch ? 'Pitch' : 'STAR'} check: ${CHECKS.map(([k, l]) => `${l} ${feedback.star[k] ? 'yes' : 'missing'}`).join(', ')}`}>
+                  {CHECKS.map(([k, l]) => (
                     <View key={k} style={[styles.starChip, feedback.star[k] ? styles.starOn : styles.starOff]}>
                       <Text style={[styles.starText, { color: feedback.star[k] ? colors.green : colors.muted }]}>{feedback.star[k] ? '✓' : '○'} {l}</Text>
                     </View>
@@ -205,9 +209,9 @@ export default function InterviewScreen({ item, profile, prefs, onBack, onSurvey
 
         {done && (
           <View style={styles.card}>
-            <Text style={styles.question} role="heading" aria-level={2}>Nice work. You finished the practice interview.</Text>
+            <Text style={styles.question} role="heading" aria-level={2}>Nice work. You finished {pitch ? 'your pitch practice' : 'the practice interview'}.</Text>
             <Text style={type.body}>You answered {scores.length} of {questions.length} questions. Your average score: {average} out of 5.</Text>
-            <Text style={type.body}>Practice the questions you scored lowest on again, out loud, until they feel natural. Then try a real interview with confidence.</Text>
+            <Text style={type.body}>Practice the questions you scored lowest on again, out loud, until they feel natural. Then try the real {pitch ? 'pitch' : 'interview'} with confidence.</Text>
             {onSurvey && (
               <Pressable style={styles.primary} onPress={onSurvey} accessibilityRole="button">
                 <Text style={styles.primaryText}>Tell us how ForeSIGHT did (2 minutes)</Text>

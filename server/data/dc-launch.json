@@ -1,0 +1,463 @@
+{
+ "checked_on": "2026-11-30",
+ "structures": [
+  {
+   "id": "sole_prop",
+   "name": "Sole proprietorship",
+   "plain": "You and the business are the same. It is the simplest way to start, and it suits low-risk work like testing a cleaning or IT side business before you grow.",
+   "pros": [
+    "Easiest to start; no DC company filing (Articles) needed",
+    "You have full control",
+    "You can still use a business name by registering a trade name"
+   ],
+   "cons": [
+    "No liability protection: business debts and lawsuits can reach your personal money and property",
+    "Banks are less likely to lend to you",
+    "You still need a Basic Business License, tax registration and Clean Hands in DC"
+   ],
+   "typical_cost": "No DC formation fee. Optional trade name: $55 (DLCP Trade Name page). General Business license: $99 for 2 years ($49 for 6 months, $198 for 4 years) (DLCP General Business page). Home Occupation Permit if run from your DC home: $36.30 filing + $36.30 issuance (DOB fee schedule). Structure facts from SBA 'Choose a business structure'."
+  },
+  {
+   "id": "llc",
+   "name": "Limited liability company (LLC)",
+   "plain": "A company you register with DC that is separate from you. It usually protects your personal money if the business is sued or owes debt, so it fits work with more risk, like cleaning in clients' buildings.",
+   "pros": [
+    "Protects your personal assets in most cases",
+    "Profits pass through to your personal taxes (no separate corporate tax at the federal level)",
+    "Looks more established to clients and government buyers"
+   ],
+   "cons": [
+    "Costs more to start and keep up in DC: $99 to form, then a $300 report every two years",
+    "You pay self-employment tax on profits",
+    "Must keep a registered agent with a DC street address"
+   ],
+   "typical_cost": "$99 certificate of organization; $300 biennial report every 2 years ($100 late fee); optional $50 name reservation (DLCP 'Corporations Division Fees - Limited Liability Company'). Plus Basic Business License (e.g., General Business $99 for 2 years) and any Home Occupation Permit."
+  },
+  {
+   "id": "nonprofit",
+   "name": "Nonprofit corporation (and 501(c)(3) status)",
+   "plain": "A DC corporation set up for a mission, not profit, run by a board of at least 3 directors. After forming it, you can ask the IRS for 501(c)(3) status so donations are tax-deductible and you can apply for most grants.",
+   "pros": [
+    "Can receive tax-deductible donations and most foundation and government grants once IRS-approved",
+    "Can be exempt from DC income/franchise tax and, for 501(c)(3)s located in DC, sales tax (via FR-164)",
+    "Lower DC fees than an LLC ($80 to form, $80 report every 2 years)"
+   ],
+   "cons": [
+    "Needs a board of at least 3 directors and at least 2 officers",
+    "IRS application fee ($275 for 1023-EZ or $600 for 1023) and paperwork; you do not own it",
+    "Ongoing filings: DC biennial report, IRS annual return, licenses"
+   ],
+   "typical_cost": "$80 DC articles of incorporation; $80 biennial report ($50 late fee) (DLCP 'Corporations Division Fees - Nonprofit Corporation'). IRS Form 1023-EZ $275 or Form 1023 $600 (IRS 'Form 1023 and 1023-EZ: Amount of user fee'). Charitable Solicitation license $99 for 2 years if you fundraise, or Charitable Exempt $0 (DLCP 'Charitable Services Business')."
+  },
+  {
+   "id": "fiscal_sponsor",
+   "name": "Fiscal sponsorship",
+   "plain": "An established 501(c)(3) nonprofit agrees to take your project under its wing. Donors and funders give to the sponsor, which passes the money to your project and keeps a fee. It lets a new group start raising tax-deductible money now, without forming its own nonprofit yet.",
+   "pros": [
+    "Start raising money and applying for grants right away",
+    "Less cost and risk than running your own nonprofit",
+    "Sponsor may handle accounting, grant reports, and HR"
+   ],
+   "cons": [
+    "Sponsor keeps a fee from the money you raise",
+    "The sponsor has legal control of the funds; you need a clear written agreement",
+    "Your project must fit the sponsor's mission"
+   ],
+   "typical_cost": "No government fee. The sponsor keeps a set amount or a percentage of the money raised; ask each sponsor what it charges."
+  }
+ ],
+ "steps": [
+  {
+   "id": "choose_structure",
+   "applies_to": [
+    "sole_prop",
+    "llc",
+    "nonprofit",
+    "fiscal_sponsor"
+   ],
+   "order": 1,
+   "title": "Pick your business structure",
+   "plain": "Decide if you will be a sole proprietor, an LLC, a nonprofit, or a project with a fiscal sponsor. A free advisor at the DC SBDC, SCORE, or DSLBD SmallBiz Assist can help you choose.",
+   "cost": "Free",
+   "time": "",
+   "url": "https://www.sba.gov/business-guide/launch-your-business/choose-business-structure",
+   "source": "SBA: Choose a business structure"
+  },
+  {
+   "id": "register_entity",
+   "applies_to": [
+    "llc",
+    "nonprofit"
+   ],
+   "order": 2,
+   "title": "Register your LLC or nonprofit with DC",
+   "plain": "File your company papers with the DLCP Corporations Division online through BOSS (formerly CorpOnline). An LLC files a certificate (articles) of organization. A nonprofit files Articles of Incorporation (form DNP-1). You must name a registered agent with a DC street address (no P.O. box).",
+   "cost": "LLC: $99.00 (certificate of organization). Nonprofit: $80.00 (articles of incorporation). Business corporation: $99.00 (up to $100,000 authorized capital). Optional expedite: $50 for 3-day, $100 for 1-day service.",
+   "time": "Within 5 business days if not expedited",
+   "url": "https://boss.dc.gov",
+   "source": "DLCP: Corporations Division Fees - Limited Liability Company; Corporations Division Fees - Nonprofit Corporation; Corporations Division: Business Registration FAQs"
+  },
+  {
+   "id": "trade_name",
+   "applies_to": [
+    "sole_prop",
+    "llc",
+    "nonprofit"
+   ],
+   "order": 3,
+   "title": "Register a trade name if you use one",
+   "plain": "If you do business under a name that is not your legal name (or your company's legal name), you must register that trade name with DLCP. For example, Jane Smith doing business as 'Sparkle Cleaning'.",
+   "cost": "$55 (renewal $55 every two years; late renewal adds $55)",
+   "time": "Renew by April 1 of the second year after you register",
+   "url": "https://dlcp.dc.gov/service/trade-name",
+   "source": "DLCP: Trade Name"
+  },
+  {
+   "id": "ein",
+   "applies_to": [
+    "sole_prop",
+    "llc",
+    "nonprofit"
+   ],
+   "order": 4,
+   "title": "Get a free federal EIN from the IRS",
+   "plain": "An Employer Identification Number (EIN) is like a Social Security number for your business. Apply on irs.gov after you register with DC. It is always free; do not pay websites that charge for it.",
+   "cost": "Free (\"You never have to pay a fee for an EIN\")",
+   "time": "Issued right away online. Online hours (ET): Mon-Fri 6 a.m.-1 a.m.; Sat 6 a.m.-9 p.m.; Sun 6 p.m.-midnight. Session times out after 15 minutes of no activity.",
+   "url": "https://www.irs.gov/businesses/small-businesses-self-employed/get-an-employer-identification-number",
+   "source": "IRS: Get an employer identification number"
+  },
+  {
+   "id": "otr_register",
+   "applies_to": [
+    "sole_prop",
+    "llc",
+    "nonprofit"
+   ],
+   "order": 5,
+   "title": "Register for DC taxes on MyTax.DC.gov (Form FR-500)",
+   "plain": "Register your business with the DC Office of Tax and Revenue by filling out Form FR-500 online at MyTax.DC.gov. Have your EIN (or SSN/ITIN), business type, address, and your Articles or trade name certificate ready.",
+   "cost": "No fee listed. Confirm on MyTax.DC.gov.",
+   "time": "",
+   "url": "https://mytax.dc.gov",
+   "source": "OTR: Businesses (otr.cfo.dc.gov/page/business-tax); MyTax.DC.gov User Guide: How to Register a New Business (Form FR-500)"
+  },
+  {
+   "id": "clean_hands",
+   "applies_to": [
+    "sole_prop",
+    "llc",
+    "nonprofit"
+   ],
+   "order": 6,
+   "title": "Get a Certificate of Clean Hands",
+   "plain": "This shows you do not owe DC more than $1,000 in taxes, fees, fines or penalties (to OTR or DOES) and have filed your DC tax returns. You need it for a business license, DC grants, and DC contracts. Request it in your MyTax.DC.gov account.",
+   "cost": "No fee listed",
+   "time": "Immediate in MyTax. If you are not a DC taxpayer, about 3 business days by web request. Fixing a problem can take a few days, or up to 8 weeks for a missing return.",
+   "url": "https://otr.cfo.dc.gov/page/certificate-clean-hands",
+   "source": "OTR: Certificate of Clean Hands"
+  },
+  {
+   "id": "home_occupation",
+   "applies_to": [
+    "sole_prop",
+    "llc",
+    "nonprofit"
+   ],
+   "order": 7,
+   "title": "Get a Home Occupation Permit or Certificate of Occupancy",
+   "plain": "If you run the business from your DC home (it must be your main home), get a Home Occupation Permit from the Department of Buildings before your business license. If you rent an office or storefront, you need a Certificate of Occupancy for that space instead.",
+   "cost": "Home Occupation Permit: $33 filing fee + 10% = $36.30, plus $33 issuance fee + 10% = $36.30. Certificate of Occupancy (5,000 sq ft or less): $42 + $33 filing fee, plus 10%.",
+   "time": "Home office permits are usually auto-issued; non-childcare reviews take about 24 hours",
+   "url": "https://dob.dc.gov/node/1616176",
+   "source": "DOB: Get a Home Occupation Permit; DOB: Building Permit Fee Schedule"
+  },
+  {
+   "id": "bbl_general",
+   "applies_to": [
+    "sole_prop",
+    "llc"
+   ],
+   "order": 8,
+   "title": "Apply for a Basic Business License (General Business)",
+   "plain": "Most service businesses, including IT services and consulting, use the General Business license. Apply online in BOSS. You will upload your Home Occupation Permit or Certificate of Occupancy, your DC registration (if an LLC), and your tax registration and Clean Hands.",
+   "cost": "6-month license: $49.00; 2-year license: $99.00; 4-year license: $198.00",
+   "time": "",
+   "url": "https://dlcp.dc.gov/page/general-business",
+   "source": "DLCP: General Business"
+  },
+  {
+   "id": "bbl_charitable",
+   "applies_to": [
+    "nonprofit"
+   ],
+   "order": 9,
+   "title": "Get a Charitable Solicitation license (or Charitable Exempt) if you fundraise",
+   "plain": "Nonprofits that ask the public for donations in DC get a Charitable Solicitation license in BOSS. Some groups qualify for a free Charitable Exempt license. You will need your IRS determination letter, your FR-164 exemption, Clean Hands, and a Home Occupation Permit or Certificate of Occupancy.",
+   "cost": "Charitable Solicitation: $99.00 (2-year) or $198.00 (4-year). Charitable Exempt: $0.",
+   "time": "",
+   "url": "https://dlcp.dc.gov/node/1618416",
+   "source": "DLCP: Charitable Services Business"
+  },
+  {
+   "id": "nonprofit_board_bylaws",
+   "applies_to": [
+    "nonprofit"
+   ],
+   "order": 10,
+   "title": "Recruit a board and adopt bylaws",
+   "plain": "A DC nonprofit must have a board of at least 3 directors and at least 2 officers (one for management, one for money; one person can hold both). Write bylaws that explain how the board votes, meets, and picks officers.",
+   "cost": "Free",
+   "time": "",
+   "url": "https://code.dccouncil.gov/us/dc/council/code/sections/29-406.03",
+   "source": "DC Code § 29-406.03 (Number of directors); § 29-406.40 (Officers)"
+  },
+  {
+   "id": "irs_1023",
+   "applies_to": [
+    "nonprofit"
+   ],
+   "order": 11,
+   "title": "Apply to the IRS for 501(c)(3) status (Form 1023-EZ or 1023)",
+   "plain": "File online at Pay.gov. Small groups can use the shorter Form 1023-EZ if they expect $50,000 or less in yearly gross receipts for each of the next 3 years, had $50,000 or less in each of the past 3 years, and have $250,000 or less in assets. Churches, schools and hospitals cannot use the EZ form. File within 27 months of forming so your exemption goes back to your start date.",
+   "cost": "Form 1023-EZ: $275. Form 1023: $600. Paid on Pay.gov.",
+   "time": "File within 27 months of formation for exemption back to the start date",
+   "url": "https://www.irs.gov/charities-non-profits/form-1023-and-1023-ez-amount-of-user-fee",
+   "source": "IRS: Form 1023 and 1023-EZ: Amount of user fee; Instructions for Form 1023-EZ; About Form 1023; Application for recognition of exemption"
+  },
+  {
+   "id": "dc_exemption_fr164",
+   "applies_to": [
+    "nonprofit"
+   ],
+   "order": 12,
+   "title": "Apply for DC tax exemption (Form FR-164)",
+   "plain": "After the IRS approves you, file Form FR-164 on MyTax.DC.gov with a copy of your IRS determination letter and your DC certificate of incorporation. It can exempt you from DC income/franchise tax, and 501(c)(3)s located in DC from sales and use tax and personal property tax.",
+   "cost": "No fee found",
+   "time": "",
+   "url": "https://mytax.dc.gov",
+   "source": "OTR exemption pages via search results (otr.cfo.dc.gov 'Exemptions and Exempt Organizations', 'Tax Exemptions FAQs'); pages blocked direct fetch (see notes)"
+  },
+  {
+   "id": "biennial_report",
+   "applies_to": [
+    "llc",
+    "nonprofit"
+   ],
+   "order": 13,
+   "title": "File your DC biennial report every two years",
+   "plain": "File the BRA-25 report by April 1 of the year after you register, then every two years on April 1. Missing it brings a late fee and can lead to your company being dissolved.",
+   "cost": "LLC: $300.00 ($100.00 late fee). Nonprofit: $80.00 ($50.00 late fee). Business corporation: $300.00 ($100.00 late fee).",
+   "time": "Due April 1",
+   "url": "https://dlcp.dc.gov/page/corporations-division-business-registration-faqs",
+   "source": "DLCP: Corporations Division: Business Registration FAQs; Corporations Division Fees pages"
+  },
+  {
+   "id": "cbe_cert",
+   "applies_to": [
+    "sole_prop",
+    "llc"
+   ],
+   "order": 14,
+   "title": "Optional: Get CBE certified to win DC contracts",
+   "plain": "A Certified Business Enterprise (CBE) gets preference on DC government contracts. Your main office must be in DC, and you must meet one test, such as more than 50% of owners or employees being DC residents. Apply in the District Enterprise System (DES).",
+   "cost": "No fee stated on the page",
+   "time": "",
+   "url": "https://dslbd.dc.gov/page/new-applicants",
+   "source": "DSLBD: New Applicants (CBE certification)"
+  },
+  {
+   "id": "find_sponsor",
+   "applies_to": [
+    "fiscal_sponsor"
+   ],
+   "order": 2,
+   "title": "Find a fiscal sponsor that fits your mission",
+   "plain": "Look for an established 501(c)(3) nonprofit that already does work like yours. Ask the free DC advisors below, local nonprofits you know, and funders you want to apply to which sponsors they trust.",
+   "cost": "Free to look. Sponsors keep a fee from money raised; ask each one what it charges.",
+   "source": "ForeSIGHT guidance (no official form)"
+  },
+  {
+   "id": "sponsor_agreement",
+   "applies_to": [
+    "fiscal_sponsor"
+   ],
+   "order": 3,
+   "title": "Sign a written agreement with your sponsor",
+   "plain": "Before any money comes in, get a written agreement that says what the sponsor's fee is, who controls the money, what reports you owe, and how you can leave later to become your own nonprofit.",
+   "cost": "Free (some sponsors charge a set-up fee; ask)",
+   "source": "ForeSIGHT guidance (no official form)"
+  }
+ ],
+ "resources": [
+  {
+   "name": "DSLBD SmallBiz Assist",
+   "what": "One-on-one meetings with DC small business advisors on startup ideas, financing, DC rules, and CBE certification.",
+   "for": [
+    "everyone"
+   ],
+   "cost": "Free at neighborhood pop-ups; standard meetings' cost not stated (call 202-727-3900)",
+   "url": "https://dslbd.dc.gov/page/smallbiz-assist",
+   "verified": true
+  },
+  {
+   "name": "DC Small Business Development Center (DCSBDC) at Howard University",
+   "what": "One-on-one consulting and training on starting a business, government contracting, getting ready for loans, and financial literacy.",
+   "for": [
+    "everyone"
+   ],
+   "cost": "Not stated on dcsbdc.org; Howard University reports services are free",
+   "url": "https://dcsbdc.org/",
+   "verified": true
+  },
+  {
+   "name": "SCORE Washington DC",
+   "what": "Volunteer business mentors who meet with you as often as needed, plus free workshops.",
+   "for": [
+    "everyone"
+   ],
+   "cost": "Free",
+   "url": "https://www.score.org/dc/washington-dc/",
+   "verified": false
+  },
+  {
+   "name": "Certified Business Enterprise (CBE) Program, DSLBD",
+   "what": "Certifies DC-based businesses so they get preference on DC government contracts.",
+   "for": [
+    "everyone"
+   ],
+   "cost": "No fee stated",
+   "url": "https://dslbd.dc.gov/page/new-applicants",
+   "verified": true
+  },
+  {
+   "name": "DC APEX Accelerator (DSLBD)",
+   "what": "Training and counseling to help businesses compete for government contracts and subcontracts.",
+   "for": [
+    "everyone"
+   ],
+   "cost": "Not stated",
+   "url": "https://dslbd.dc.gov/service/dc-apex-accelerator",
+   "verified": false
+  },
+  {
+   "name": "Aspire Prep (formerly Aspire to Entrepreneurship), DSLBD",
+   "what": "Training cohort for DC returning citizens and justice-involved residents starting a for-profit microbusiness; participants can earn up to $1,500 for reaching milestones.",
+   "for": [
+    "returning citizens"
+   ],
+   "cost": "Free",
+   "url": "https://dslbd.dc.gov/weaspireprep",
+   "verified": true
+  },
+  {
+   "name": "Mayor's Office on Returning Citizen Affairs (MORCA)",
+   "what": "Case management and referrals for jobs, health, education, housing, vital records (IDs), and help navigating DC government for people coming home.",
+   "for": [
+    "returning citizens"
+   ],
+   "cost": "Free",
+   "url": "https://communityaffairs.dc.gov/morca",
+   "verified": true
+  },
+  {
+   "name": "DC Main Streets",
+   "what": "29 neighborhood Main Street groups that connect local businesses with DC government, resources, and storefront help.",
+   "for": [
+    "everyone"
+   ],
+   "cost": "Not stated",
+   "url": "https://dslbd.dc.gov/service/DCMS",
+   "verified": true
+  },
+  {
+   "name": "Women's Business Center - Washington Area Community Investment Fund (WACIF)",
+   "what": "SBA-funded center giving free or low-cost counseling and training to women starting or growing a business.",
+   "for": [
+    "women"
+   ],
+   "cost": "Free or low-cost",
+   "url": "https://www.sba.gov/local-assistance/resource-partners/womens-business-centers",
+   "verified": true
+  },
+  {
+   "name": "DLCP Business Licensing Division / Business License Center",
+   "what": "Help choosing and applying for a Basic Business License; walk-in kiosks at 1100 4th St SW, 2nd Floor; phone (202) 671-4500.",
+   "for": [
+    "everyone",
+    "nonprofits"
+   ],
+   "cost": "Free help; license fees apply",
+   "url": "https://dlcp.dc.gov/service/business-licensing-division",
+   "verified": true
+  },
+  {
+   "name": "Fiscal Sponsor Directory",
+   "what": "Searchable list of fiscal sponsors by state and type of service, recommended by Candid.",
+   "for": [
+    "nonprofits"
+   ],
+   "cost": "Free to search",
+   "url": "https://fiscalsponsordirectory.org",
+   "verified": false
+  }
+ ],
+ "funding": [
+  {
+   "name": "ONSE Gun Violence Prevention Mini-Grants",
+   "what": "Grants of up to $15,000 (about $225,000 total in FY26) for community programs on healing, gun violence prevention, behavioral health, and restorative justice for DC residents ages 12-35.",
+   "who_can_apply": "Community-based nonprofits, clergy groups, individuals, or small businesses located in DC (per the FY26 RFA as reported in search results). FY26 deadline was June 18, 2026; watch for the next round.",
+   "url": "https://onse.dc.gov/page/fy26-gun-violence-prevention-mini-grants",
+   "verified": true
+  },
+  {
+   "name": "ONSE Group Violence Reduction Strategy (GVRS) Grant",
+   "what": "Larger grants to community groups doing violence intervention with people ages 18-35 at highest risk. ONSE's homepage says the FY27 Ward 4 RFA has been reopened.",
+   "who_can_apply": "Community-based organizations (see RFA for full rules)",
+   "url": "https://onse.dc.gov/page/fy27-group-violence-reduction-strategy-gvrs-grant",
+   "verified": true
+  },
+  {
+   "name": "OVSJG Consolidated Justice Grants and Victim Services Grants",
+   "what": "Yearly DC grants for reentry, juvenile justice, IRAA/Second Look, and crime victim services. All FY27 rounds are closed; next round usually posted in spring.",
+   "who_can_apply": "Organizations (see each RFA/NOFA)",
+   "url": "https://ovsjg.dc.gov/page/funding-opportunities-current",
+   "verified": true
+  },
+  {
+   "name": "DSLBD Small Business Grants",
+   "what": "DSLBD's grant page says there are currently no grants or funding opportunities open; sign up for their mailing list to hear about new ones.",
+   "who_can_apply": "DC small businesses (varies by grant)",
+   "url": "https://dslbd.dc.gov/service/current-funding-opportunities",
+   "verified": true
+  },
+  {
+   "name": "Aspire Prep stipend",
+   "what": "Up to $1,500 for finishing business planning milestones in the Aspire Prep cohort. The 2026 application closed May 4, 2026.",
+   "who_can_apply": "DC residents who are returning citizens or justice-involved, own 51%+ of a planned for-profit DC microbusiness, have no active DC business license, and have not received an Aspire stipend before",
+   "url": "https://dslbd.dc.gov/weaspireprep",
+   "verified": true
+  }
+ ],
+ "notes": [
+  "DC moved corporate filings and business licensing to BOSS (boss.dc.gov), which DLCP pages now call 'formerly CorpOnline.' DLCP announced BOSS for August 2026; the DLCP homepage still also links corponline.dlcp.dc.gov. boss.dc.gov could not be read by our tool (JavaScript page).",
+  "LLC and for-profit corporation biennial report fee is $300 (late fee $100); this is a large ongoing cost compared with the $80 nonprofit report.",
+  "FR-500 tax registration fee: no fee is stated on the OTR pages we could open; an OTR search snippet said there is no charge, but we could not open that page. Treat as free but confirm on MyTax.DC.gov.",
+  "OTR's exemption pages (FR-164) returned HTTP 403 to our tool. FR-164 facts (file on MyTax.DC.gov, attach IRS determination letter and DC incorporation certificate, 501(c)(3)s in DC get sales tax exemption) come from official otr.cfo.dc.gov search snippets, not a full page read. No fee was found.",
+  "Clean Hands threshold is now $1,000 (older OTR material said $100).",
+  "Janitorial/cleaning businesses: no DLCP license category names janitorial or cleaning. General Business (with 'Other - select NAICS code') appears to be the fit, but confirm with DLCP at (202) 671-4500.",
+  "Charitable Solicitation vs Charitable Exempt: DLCP does not explain on the page we read who qualifies for Exempt. A commonly cited $1,500 threshold could NOT be confirmed. The detailed worksheet page (dlcp.dc.gov/node/1619766) returned 403.",
+  "The Basic Business License General Business page lists $49/$99/$198 and no added application or technology fees; older DLCP schedules had extra fees, so the total at checkout may differ.",
+  "DC SBDC: dcsbdc.org does not state that services are free; a Howard University article says they are. SBA's SBDC page also does not state cost.",
+  "Women's Business Center: SBA named Washington Area Community Investment Fund (WACIF) a new DC WBC in March 2024. We did not verify WACIF's own page or that it is still active; the SBA WBC page lists no DC center directly. Use SBA's locator (sba.gov/local-assistance) to confirm.",
+  "Fiscal sponsorship: Council of Nonprofits and Candid Learning pages returned 403; we used Candid's blog. The '5-10% fee' figure appears only in a search snippet, not on a page we read.",
+  "DC APEX Accelerator and fiscalsponsordirectory.org links were seen on official/reputable pages but not opened (verified:false).",
+  "Aspire Prep: the 2026 window (Mar 30-May 4, 2026) is closed; no 2027 round announced yet. The original 'Aspire to Entrepreneurship' name is no longer used.",
+  "ONSE: FY26 mini-grant deadline (June 18, 2026) has passed; eligibility details (incl. need for a DC business license) come from the RFA PDF via search results, not a full read. ONSE homepage lists the GVRS FY27 Ward 4 RFA as reopened but gives no deadline.",
+  "OVSJG: all FY27 opportunities are listed as closed. MORCA's page does not mention entrepreneurship help.",
+  "IRS 1023-EZ fee ($275) and 1023 fee ($600) are from the IRS user-fee page, which says amounts are subject to change.",
+  "DC nonprofit minimum of 3 directors is from the DC Code (code.dccouncil.gov), the official DC Council code site.",
+  "Fetches blocked or failed: dlcp.dc.gov/page/business-registration-faqs (403; used corporations-division-business-registration-faqs instead), SCORE was read only via search (page 403), OTR FR-500 user guide PDF (unreadable)."
+ ],
+ "about": "DC launch checklist used by Nia (server/agents/founder.js). Every step, fee and link was checked on official DC (dlcp.dc.gov, otr.cfo.dc.gov, dslbd.dc.gov, dob.dc.gov, code.dccouncil.gov) and IRS/SBA pages on checked_on; key fees spot-checked a second time the same day. To update: edit this file (keep each step's url and source), change checked_on, and redeploy. Items with verified:false are never shown. 'notes' lists open questions for staff."
+}

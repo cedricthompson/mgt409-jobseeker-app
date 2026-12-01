@@ -12,8 +12,8 @@ import Brand from '../components/Brand';
 // For everyone who uses ForeSIGHT, not only the pilot's cohorts.
 export const PROGRAMS = ["Certified Community Practitioner", "Certified Women's Healing Facilitator", 'Security+', 'CompTIA A+', 'Custodial', 'Not in a program'];
 const LIKED = ['Real jobs near me', 'Seeing my chances of an interview and offer', 'Why this score? explanations', 'Finding my hidden skills',
-  'Practice interview with Marcus', 'Resume and cover letter help', 'Speaking instead of typing', 'Jobs that use my lived experience', 'It was fast', 'Other'];
-const COACHES = ['Maya (getting started)', 'Theo (hidden skills)', 'Jordan (finding jobs)', 'Priya (my chances)', 'Marcus (applying and interview practice)', 'Not sure'];
+  'Practice interview with Marcus', 'Resume and cover letter help', 'Speaking instead of typing', 'Jobs that use my lived experience', 'Planning my own business or nonprofit with Nia', 'It was fast', 'Other'];
+const COACHES = ['Maya (getting started)', 'Theo (hidden skills)', 'Jordan (finding jobs)', 'Priya (my chances)', 'Marcus (applying and interview practice)', 'Nia (starting a business or nonprofit)', 'Not sure'];
 
 function Choice({ label, options, value, onChange, labels }: {
   label: string; options: string[]; value?: string; onChange: (v: string) => void; labels?: Record<string, string>;

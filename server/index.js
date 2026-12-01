@@ -12,6 +12,7 @@ import { matchJobs } from "./agents/matcher.js";
 import { scorecard } from "./agents/scorecard.js";
 import { coach } from "./agents/coach.js";
 import { interview } from "./agents/interview.js";
+import { founder } from "./agents/founder.js";
 import { speak, voiceEnabled, voiceStatus } from "./voice.js";
 import { submitMatchFeedback, submitSurvey, submitUpdate, surveyEnabled, surveyStatus } from "./survey.js";
 import { checkJob } from "./agents/jobreader.js";
@@ -93,6 +94,7 @@ const routes = {
   "POST /api/scorecard": async (req) => scorecard(await readJson(req)),
   "POST /api/coach": async (req) => coach(await readJson(req)),
   "POST /api/interview": async (req) => interview(await readJson(req)),
+  "POST /api/founder": async (req) => founder(await readJson(req)),
   "POST /api/survey": async (req) => submitSurvey(await readJson(req)),
   "POST /api/job-update": async (req) => submitUpdate(await readJson(req)),
   "POST /api/match-feedback": async (req) => submitMatchFeedback(await readJson(req)),
@@ -193,7 +195,7 @@ function typedText(b = {}) {
     .filter((x) => typeof x === "string").join("\n").slice(0, 20000);
 }
 // Replies from these coaches are checked for contact details the request didn't contain (see security.js).
-const REDACT = new Set(["/api/profile-chat", "/api/intake", "/api/gap", "/api/coach", "/api/interview"]);
+const REDACT = new Set(["/api/profile-chat", "/api/intake", "/api/gap", "/api/coach", "/api/interview", "/api/founder"]);
 
 const server = createServer(async (req, res) => {
   if (req.method === "OPTIONS") return send(res, 204, {});

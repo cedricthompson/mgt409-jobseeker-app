@@ -89,9 +89,9 @@ function FlyIn({ show, animate, delay = 0, children }: { show: boolean; animate:
   return <Animated.View style={{ opacity: t, transform: [{ translateX }] }}>{children}</Animated.View>;
 }
 
-export default function WelcomeScreen({ onStart, onTracker, onCheckJob, onScorecard, onMatches, onAccount, accountEmail, onSettings, reduceMotion }: {
+export default function WelcomeScreen({ onStart, onTracker, onCheckJob, onScorecard, onMatches, onAccount, accountEmail, onSettings, reduceMotion, onFounder }: {
   onStart: (method?: StartMethod) => void; onTracker: () => void; onCheckJob: () => void; onScorecard: () => void; onMatches?: () => void; onAccount?: () => void; accountEmail: string | null;
-  onSettings: () => void; reduceMotion?: boolean;
+  onSettings: () => void; reduceMotion?: boolean; onFounder?: () => void;
 }) {
   // Step cards: five across on wide screens, three then two on tablets, one per row on phones.
   const { width } = useWindowDimensions();
@@ -193,6 +193,17 @@ export default function WelcomeScreen({ onStart, onTracker, onCheckJob, onScorec
               );
             })}
           </View>
+          {onFounder && (
+            <Pressable onPress={onFounder} accessibilityRole="button" accessibilityLabel="Start my own business or nonprofit with Nia, the Launch Coach"
+              style={({ pressed }) => [styles.founder, pressed && { opacity: 0.85 }]}>
+              <Avatar coach="founder" size={52} />
+              <View style={{ flex: 1, minWidth: 190 }}>
+                <Text style={styles.founderTitle}>Want to start your own business or nonprofit in DC?</Text>
+                <Text style={type.small}>Plan it with Nia, our Launch Coach, and get a DC checklist with the real steps, costs and links.</Text>
+              </View>
+              <Text style={styles.founderGo} accessibilityElementsHidden importantForAccessibility="no">Start ›</Text>
+            </Pressable>
+          )}
           <View style={styles.startLinks}>
             {onMatches && (
               <Pressable onPress={onMatches} accessibilityRole="button" accessibilityLabel="See my last job matches" style={styles.textLink}>
@@ -304,6 +315,10 @@ const styles = themed(() => {
     alignItems: 'center', shadowColor: '#1A1A1A', shadowOpacity: 0.06, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } },
   startBoxTitle: { fontSize: 30, lineHeight: 36, fontWeight: '800', color: colors.ink, textAlign: 'center', letterSpacing: -0.3 },
   startLinks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.lg },
+  founder: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md, borderWidth: 3, borderColor: colors.teal, borderRadius: radius,
+    padding: space.md, backgroundColor: `${colors.teal}14`, width: '100%', maxWidth: 760, alignSelf: 'center' },
+  founderTitle: { fontSize: 18, fontWeight: '700', color: colors.ink },
+  founderGo: { fontSize: 18, fontWeight: '700', color: colors.teal },
   startGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, justifyContent: 'center', width: '100%' },
   startCard: { ...card, borderWidth: 5, borderRadius: 20, gap: 8, minHeight: 190, padding: space.lg,
     shadowColor: '#1A1A1A', shadowOpacity: 0.1, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } },

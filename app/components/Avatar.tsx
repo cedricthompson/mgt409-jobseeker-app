@@ -23,6 +23,8 @@ export const LOOKS: Record<string, Look> = {
     alt: 'Illustration of Priya, a South Asian woman with long dark hair, smiling' },
   coach: { skin: '#EFC6A4', hair: '#A9A9A9', shirt: '#3A56A6', bg: '#E4E7EE', front: 'swept', beard: true,
     alt: 'Illustration of Marcus, an older man with a full head of gray hair and a gray beard, smiling' },
+  founder: { skin: '#5C3A21', hair: '#120B07', shirt: '#0F766E', bg: '#D7EFEA', back: 'bun', front: 'part',
+    alt: 'Illustration of Nia, a Black woman with her hair in a bun, smiling' },
 };
 
 // Every hairstyle starts from a full cap that rises well above the top of the head (the head's top is at y=24),

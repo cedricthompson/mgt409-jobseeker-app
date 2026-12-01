@@ -12,6 +12,7 @@ import TrackerScreen from './screens/TrackerScreen';
 import CoachScreen, { CoachTask } from './screens/CoachScreen';
 import InterviewScreen from './screens/InterviewScreen';
 import { SurveyScreen, UpdateScreen } from './screens/SurveyScreen';
+import FounderScreen, { LaunchPlan } from './screens/FounderScreen';
 import { TrackedJob } from './tracker';
 import SettingsScreen from './screens/SettingsScreen';
 import CheckJobScreen from './screens/CheckJobScreen';
@@ -21,12 +22,12 @@ import { getAccount, pull, scheduleSync } from './account';
 import { API_URL, logEvent } from './api';
 import { StartMethod } from './start';
 
-type Screen = 'welcome' | 'import' | 'chat' | 'matches' | 'tracker' | 'coach' | 'settings' | 'check' | 'account' | 'score' | 'survey' | 'update';
+type Screen = 'welcome' | 'import' | 'chat' | 'matches' | 'tracker' | 'coach' | 'settings' | 'check' | 'account' | 'score' | 'survey' | 'update' | 'founder' | 'pitch';
 // Links that open a page directly: ?survey (end-of-session survey, on the class slides) and ?update (the weekly email).
 const linked = (): Screen => {
   if (typeof window === 'undefined' || !window.location) return 'welcome';
   const q = `${window.location.search} ${window.location.hash}`.toLowerCase();
-  return /\bupdate\b/.test(q) ? 'update' : /\bsurvey\b/.test(q) ? 'survey' : 'welcome';
+  return /\bupdate\b/.test(q) ? 'update' : /\bsurvey\b/.test(q) ? 'survey' : /\b(launch|founder|business)\b/.test(q) ? 'founder' : 'welcome';
 };
 
 export default function App() {
@@ -40,6 +41,8 @@ export default function App() {
   const [chatWith, setChatWith] = useState<{ coach: string; context: string } | null>(null);
   const [startMethod, setStartMethod] = useState<StartMethod | undefined>();
   const [coachFor, setCoachFor] = useState<{ item: TrackedJob; task: CoachTask } | null>(null);
+  // The launch plan being pitched (Nia's plan -> Marcus's pitch practice).
+  const [pitchFor, setPitchFor] = useState<LaunchPlan | null>(null);
 
   // Anonymous usage counts: one "visit" per app launch (first time or returning), then each page opened.
   useEffect(() => {
@@ -94,6 +97,7 @@ export default function App() {
           onAccount={accountsOn ? () => setScreen('account') : undefined}
           accountEmail={accountEmail}
           onSettings={() => setScreen('settings')}
+          onFounder={() => setScreen('founder')}
           reduceMotion={prefs.reduce_motion}
         />
       )}
@@ -153,6 +157,14 @@ export default function App() {
       )}
       {screen === 'coach' && coachFor && coachFor.task === 'interview_practice' && (
         <InterviewScreen item={coachFor.item} profile={profile} prefs={prefs} onBack={() => setScreenState('tracker')} onSurvey={() => setScreen('survey')} />
+      )}
+      {screen === 'founder' && <FounderScreen prefs={prefs} onBack={() => setScreen('welcome')} onPitch={(p) => { setPitchFor(p); setScreen('pitch'); }} />}
+      {screen === 'pitch' && pitchFor && (
+        <InterviewScreen mode="pitch" backLabel="My launch plan" profile={profile} prefs={prefs} onBack={() => setScreenState('founder')} onSurvey={() => setScreen('survey')}
+          item={{ id: 'pitch', stage: 'Saved', notes: '', savedAt: '', history: [],
+            job: { title: `Pitch: ${pitchFor.name_idea || pitchFor.idea || 'my idea'}`.slice(0, 120), company: pitchFor.name_idea || undefined,
+              summary: [pitchFor.idea, pitchFor.who_served && `Serves: ${pitchFor.who_served}`, pitchFor.who_pays && `Paid for by: ${pitchFor.who_pays}`,
+                pitchFor.structure && `Starting as: ${pitchFor.structure}`, pitchFor.strengths?.length && `Founder brings: ${pitchFor.strengths.join('; ')}`].filter(Boolean).join('. ') } as TrackedJob['job'] }} />
       )}
       {screen === 'survey' && <SurveyScreen onBack={() => setScreenState(previous === 'survey' || previous === 'update' ? 'welcome' : previous)} />}
       {screen === 'update' && <UpdateScreen onBack={() => setScreenState(previous === 'survey' || previous === 'update' ? 'welcome' : previous)} />}
