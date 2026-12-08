@@ -76,6 +76,10 @@ async function callClaude(body) {
     messages.push({ role: m.role === "assistant" ? "assistant" : "user", content });
   }
   if (!messages.length || messages[0].role !== "user") messages.unshift({ role: "user", content: "(The conversation starts here.)" });
+  // Claude Opus 5.5 refuses a conversation that ends with the coach's own message ("assistant message prefill", 400).
+  // That happened when an answer finished the basics (often the target pay, the last one asked, e.g. "$20 an hour"):
+  // Maya's reply was added to the chat and Theo was asked to continue it (orchestrator.js). Seen in the Dec 4 class.
+  if (messages.at(-1).role === "assistant") messages.push({ role: "user", content: "(Please continue.)" });
   // Claude has no JSON switch, so the instruction says it; the reply is trimmed to the JSON object below.
   if (body.response_format?.type === "json_object") system.push("Reply with one valid JSON object only: no code fences, no text before or after it.");
   let msg;
