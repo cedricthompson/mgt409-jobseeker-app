@@ -1,4 +1,4 @@
-import { keepKnown } from "./common.js";
+import { keepKnown, yearlyPay } from "./common.js";
 // Orchestrator: decides which agent handles the next profile-chat turn.
 // The routing check is plain code, so it costs no tokens.
 import { intake } from "./intake.js";
@@ -18,7 +18,9 @@ function normalize(p = {}) {
   const m = String(p.commute_mode || "").toLowerCase();
   const mode = /metro|bus|train|subway|transit|rail|mta|wmata/.test(m) ? "transit"
     : /car|driv/.test(m) ? "drive" : /bike|bicycl|cycl/.test(m) ? "bike" : /walk|foot/.test(m) ? "walk" : p.commute_mode ?? null;
-  return { ...p, commute_mode: mode };
+  const out = { ...p, commute_mode: mode };
+  if (filled(p.target_pay)) out.target_pay = yearlyPay(p.target_pay);
+  return out;
 }
 
 // Theo asks what jobs the applicant wants (titles and kinds of workplace) before anything else, then up to 3

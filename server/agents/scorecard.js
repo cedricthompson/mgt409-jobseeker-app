@@ -5,7 +5,7 @@
 //   still employed at 12/18/24 months), so the same applicant and job always get the same numbers. See predict().
 import { chat } from "../llm.js";
 import { geocode, commute } from "../geo.js";
-import { SAFETY, accessibility, rulesFor } from "./common.js";
+import { SAFETY, accessibility, rulesFor, yearlyPay } from "./common.js";
 import { jobFacts } from "./fairness.js";
 import { recall, remember } from "../memo.js";
 import { createHash } from "node:crypto";
@@ -223,7 +223,7 @@ export async function scorecard({ profile = {}, jobs = [], session, prefs }) {
       job,
       parts: {
         commute: commuteScore(job, await commute(home, where, profile.commute_mode), Number(profile.commute_minutes) || 30),
-        pay: payScore(job, Number(profile.target_pay)),
+        pay: payScore(job, Number(yearlyPay(profile.target_pay))), // older saved profiles may hold "20" or "$20 an hour"
         credentials: credentialScore(job, profile),
         experience: experienceScore(job, profile),
       },

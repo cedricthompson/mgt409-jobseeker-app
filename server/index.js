@@ -28,15 +28,23 @@ const STARTED = new Date().toISOString(); // shown by /api/health, to confirm a 
 const WEB_DIR = resolve(repoRoot, "app", "dist"); // built by `npm run build`
 const MAX_BODY = 8 * 1024 * 1024; // 8 MB: room for a resume photo or PDF
 
-// Safety: limit model calls per visitor so a public link can't burn through the course key.
-const RATE = { perHour: Number(process.env.RATE_PER_HOUR || 120) };
+// Safety: limit model calls so a public link can't burn through the model key. A classroom shares one internet
+// address (about 40 people on one Wi-Fi on Dec 4, 2026), so the old limit of 120 an hour per address ran out for the
+// whole room within minutes and everyone saw errors. Now each person (their visit id) gets RATE_PER_HOUR, and one
+// address gets RATE_PER_ADDRESS_HOUR in total, enough for a large class but still a ceiling if someone changes visit ids.
+const RATE = { perHour: Number(process.env.RATE_PER_HOUR || 120), perAddress: Number(process.env.RATE_PER_ADDRESS_HOUR || 3000) };
 const hits = new Map();
-function allowed(ip) {
+function under(key, cap, now) {
+  const recent = (hits.get(key) || []).filter((t) => now - t < 3600e3);
+  hits.set(key, recent);
+  return recent.length < cap;
+}
+function allowed(id, visit) {
   const now = Date.now();
-  const recent = (hits.get(ip) || []).filter((t) => now - t < 3600e3);
-  if (recent.length >= RATE.perHour) return false;
-  recent.push(now);
-  hits.set(ip, recent);
+  const person = `${id}:${typeof visit === "string" ? visit.slice(0, 40) : "-"}`;
+  if (!under(id, RATE.perAddress, now) || !under(person, RATE.perHour, now)) return false;
+  hits.get(id).push(now);
+  hits.get(person).push(now);
   return true;
 }
 
@@ -63,7 +71,9 @@ function send(res, status, body) {
 // The body is read once (the security checks read it before the route does) and kept on the request.
 async function readJson(req) {
   if (req.parsedBody !== undefined) return req.parsedBody;
-  req.parsedBody = await readBody(req);
+  if (req.bodyError) throw req.bodyError; // the body can only be read once, so a failed read is remembered
+  try { req.parsedBody = await readBody(req); }
+  catch (err) { req.bodyError = err; throw err; }
   return req.parsedBody;
 }
 async function readBody(req) {
@@ -262,7 +272,7 @@ const server = createServer(async (req, res) => {
       return send(res, 502, { error: "The voice is unavailable right now." });
     }
   }
-  if (req.method === "POST" && !allowed(id)) {
+  if (req.method === "POST" && !allowed(id, (await readJson(req).catch(() => ({})))?.session)) {
     record({ rule: "hourly-limit", severity: "low", req, action: "refused (429)" });
     return send(res, 429, { error: "You've reached the hourly limit. Please try again in a little while." });
   }
@@ -301,7 +311,9 @@ const server = createServer(async (req, res) => {
       return send(res, 400, { error: "I can't help with that, but I'm happy to keep working on your job search." });
     }
     if (!err.status) console.error(`${req.method} ${path} failed:`, err.message);
-    send(res, err.status || 500, { error: err.message });
+    // Programming errors (a bad JSON reply, a missing field) are logged in full but shown to the applicant in plain words.
+    const technical = !err.status && [SyntaxError, TypeError, RangeError, ReferenceError].some((E) => err instanceof E);
+    send(res, err.status || 500, { error: technical ? "That didn't work this time. Please try again." : err.message });
   }
 });
 

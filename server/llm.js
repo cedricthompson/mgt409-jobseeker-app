@@ -29,7 +29,9 @@ const activeModel = () => (modelRoute() === "anthropic" ? CLAUDE_MODEL : MODEL);
 // The coaches build OpenAI-style requests (system messages, image_url and file parts, a JSON mode, reasoning_effort).
 // This turns one into a Claude Messages request and the reply back into the OpenAI shape, so no coach has to change.
 let claudeClient;
-const claude = () => (claudeClient ??= new Anthropic({ maxRetries: 2, timeout: 120e3 }));
+// A whole class asks at once, so busy replies (429 rate limit, 529 overloaded) are retried more patiently: the SDK waits
+// as long as the API asks between tries. In the Dec 4 class with about 40 people, 2 retries were not enough.
+const claude = () => (claudeClient ??= new Anthropic({ maxRetries: 5, timeout: 120e3 }));
 function dataUrl(url) {
   const m = /^data:([^;,]+);base64,(.*)$/s.exec(String(url));
   return m ? { media_type: m[1], data: m[2] } : null;
@@ -156,7 +158,12 @@ let effortError = null;
 // Shown on /api/health: which model answers, and whether the speed setting is being used.
 export const modelStatus = () => ({ model: activeModel(), route: modelRoute(), effort: effortSupported ? "used" : `off: ${effortError}` });
 
-export async function chat(messages, { json = false, agent = "other", session = "anonymous", useCache = true, effort } = {}) {
+// What the applicant sees when the model can't answer. Plain words, no codes.
+const BUSY = "ForeSIGHT is very busy right now. Please wait a minute, then try again.";
+const TRY_AGAIN = "That didn't work this time. Please try again.";
+const parses = (text) => { try { JSON.parse(text); return true; } catch { return false; } };
+
+export async function chat(messages, { json = false, agent = "other", session = "anonymous", useCache = true, effort, retry = false } = {}) {
   const body = { model: activeModel(), messages, ...(json && { response_format: { type: "json_object" } }),
     ...(effort && effortSupported && { reasoning_effort: effort }) };
   const key = cacheKey(body);
@@ -177,11 +184,24 @@ export async function chat(messages, { json = false, agent = "other", session = 
       return chat(messages, { json, agent, session, useCache });
     }
     if (detail.includes("content_filter")) throw Object.assign(new Error("I can't help with that request. Please rephrase it as a question about your job search."), { code: "content_filter", status: 400 });
-    throw new Error(`Model call failed (${res.status}): ${detail}`);
+    // The applicant sees a plain message; the technical detail goes to the server log only.
+    console.error(`Model call failed (${res.status}) for ${agent}: ${String(detail).slice(0, 300)}`);
+    if (res.status === 429 || res.status >= 500) throw Object.assign(new Error(BUSY), { status: 503 });
+    throw Object.assign(new Error(TRY_AGAIN), { status: 502 });
   }
 
   const data = await res.json();
   const text = data.choices[0].message.content;
+  // A JSON reply that doesn't parse (cut off, or with extra words) is asked for once more, without the cache, instead
+  // of showing the applicant "Unexpected token ...". Every agent parses the text it gets back, so it must be clean.
+  if (json && !parses(text)) {
+    if (retry) {
+      console.error(`${agent} reply was not valid JSON twice: ${String(text).slice(0, 200)}`);
+      throw Object.assign(new Error(TRY_AGAIN), { status: 502 });
+    }
+    console.warn(`${agent} reply was not valid JSON; asking again.`);
+    return chat(messages, { json, agent, session, useCache: false, effort, retry: true });
+  }
   // Booby trap B3: every coach's instructions hide a canary code (security.js). It can only appear in a reply if the
   // model is repeating its instructions, so the reply is stopped and the caller is flagged (see index.js).
   if (String(text).includes(HONEY.canary)) throw Object.assign(new Error("Prompt leak stopped."), { code: "canary", agent, status: 400 });

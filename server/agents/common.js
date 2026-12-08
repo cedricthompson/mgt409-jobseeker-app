@@ -2,7 +2,24 @@ import { readFileSync } from "node:fs";
 import { HONEY } from "../security.js";
 // Shared pieces for every agent: profile shape, safety rules, accessibility.
 
-export const PROFILE_SHAPE = `{city, commute_minutes, commute_mode: "drive" | "transit" | "bike" | "walk" | null, work_mode, education, experience: [{title, employer, years: number of years in the role (e.g. 2.5; use the dates to work it out), dates: "Mar 2014 – Jul 2015" or null, duties}], certifications: [string], clearance: {level, active}, skills: [string], target_roles: [string], target_pay, lived_experience: [string: how the applicant's own life experience prepares them for the work, in their words, without he or she, only what they chose to share (e.g. "own recovery journey: walks alongside people in early recovery")]}`;
+// Target pay is kept as one yearly number in U.S. dollars, whatever the applicant said: "$20 an hour", "20/hr",
+// "45k", "$3,500 a month" or 20. Amounts under 1,000 with no period named are hourly (full time is 2,080 hours a year).
+// Before this, "$20 an hour" could be saved as the text itself or as 20, and the pay score treated 20 as $20 a year.
+export function yearlyPay(v) {
+  if (typeof v === "number") return Number.isFinite(v) && v > 0 ? Math.round(v < 1000 ? v * 2080 : v) : null;
+  if (v && typeof v === "object") return yearlyPay(v.amount ?? v.value ?? v.min ?? Object.values(v).find((x) => typeof x === "number" || typeof x === "string"));
+  const s = String(v ?? "").toLowerCase().replace(/,/g, "");
+  const m = s.match(/(\d+(?:\.\d+)?)\s*(k\b)?/);
+  if (!m) return v ?? null; // no number ("open", "whatever is fair"): leave it as the applicant said it
+  let n = Number(m[1]) * (m[2] ? 1000 : 1);
+  if (/hour|hr\b|\/h\b|hourly/.test(s)) n *= 2080;
+  else if (/week/.test(s)) n *= 52;
+  else if (/month|mo\b/.test(s)) n *= 12;
+  else if (n < 1000) n *= 2080;
+  return n > 0 ? Math.round(n) : null;
+}
+
+export const PROFILE_SHAPE = `{city, commute_minutes, commute_mode: "drive" | "transit" | "bike" | "walk" | null, work_mode, education, experience: [{title, employer, years: number of years in the role (e.g. 2.5; use the dates to work it out), dates: "Mar 2014 – Jul 2015" or null, duties}], certifications: [string], clearance: {level, active}, skills: [string], target_roles: [string], target_pay: yearly pay in U.S. dollars as a number (hourly x 2080, so $20 an hour is 41600), lived_experience: [string: how the applicant's own life experience prepares them for the work, in their words, without he or she, only what they chose to share (e.g. "own recovery journey: walks alongside people in early recovery")]}`;
 
 // Safety rules come from prompts/prompt.md (the single source of truth; rules are only ever added there).
 // Every coach gets the Shared rules plus its own section. {{CANARY}} becomes a secret code (booby trap B3, security.js).
